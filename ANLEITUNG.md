@@ -97,7 +97,6 @@ Beim Verkaufen kannst du einen Betrag eingeben oder das Feld leer lassen, dann w
 - Bargeld wird **nicht reserviert**. Fehlt es im Moment der Ausführung, wird die Order mit einer Meldung abgebrochen.
 - Wird eine Verkaufs-Order ausgeführt und das Depot ist danach leer, werden die anderen Verkaufs-Orders derselben Anlage automatisch gestrichen. So kannst du „Gewinn mitnehmen" und „Verlust begrenzen" gleichzeitig stellen.
 - Auch hier gilt: Ist die App geschlossen, wird nichts ausgeführt. Beim nächsten Öffnen prüft Kursheld bis zu 5 Tage zurück und führt die Order zu dem Kurs und der Uhrzeit aus, an der der Wert erreicht wurde.
-- Bei Online-Konten Kursheld nur auf **einem Gerät gleichzeitig** offen haben, sonst können sich Stände gegenseitig überschreiben.
 
 ## Updates ohne Neuinstallation
 
@@ -112,3 +111,9 @@ Etwa an jedem vierten Spieltag passiert etwas: Nachrichten zu einzelnen Firmen, 
 ## Dividenden
 
 Anlagen mit 💸 zahlen alle 30 Spieltage (≈ 2,5 Stunden) Dividende. Das Geld kommt automatisch zum Bargeld – auch nachträglich, wenn die App geschlossen war.
+
+## Ein Konto auf mehreren Geräten
+
+Bei Online-Konten (Firebase) wird jede Aktion sofort gespeichert und live an alle anderen Geräte geschickt, auf denen du angemeldet bist. Ändern zwei Geräte gleichzeitig etwas, werden die Spielstände **zusammengeführt** statt überschrieben: Alle Käufe, Verkäufe, Vokabel-Belohnungen, Wecker und Orders beider Geräte bleiben erhalten. Ohne Internet wird die Aktion auf dem Gerät gesichert und nachgeholt, sobald wieder Verbindung besteht.
+
+Der kleine Punkt neben dem Vermögen oben zeigt den Zustand: **grün** = überall aktuell, **gelb** = wird gerade gespeichert, **grau** = offline. Das bleibt im kostenlosen Firebase-Tarif (bis 20.000 Speichervorgänge pro Tag).
