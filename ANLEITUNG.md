@@ -9,6 +9,7 @@ Kursheld ist ein Börsen-Simulator mit Spielgeld. Er läuft im Browser und läss
 - Limit-Orders: automatisch kaufen oder verkaufen, wenn ein Kurs deinen Wert erreicht
 - Vokabeln abfotografieren und abfragen lassen: 20 € pro richtiger Antwort, höchstens 2.000 € pro Kalendertag
 - Rangliste der 100 reichsten Spieler, dazu Computer-Gegner mit festen Strategien
+- Wettkämpfe mit Freunden (Depot-Duell, Rendite-Rennen, Freundes-Liga) und Gilden mit gemeinsamer Kasse – Einladung per Link oder Code
 
 ---
 
@@ -117,3 +118,27 @@ Anlagen mit 💸 zahlen alle 30 Spieltage (≈ 2,5 Stunden) Dividende. Das Geld 
 Bei Online-Konten (Firebase) wird jede Aktion sofort gespeichert und live an alle anderen Geräte geschickt, auf denen du angemeldet bist. Ändern zwei Geräte gleichzeitig etwas, werden die Spielstände **zusammengeführt** statt überschrieben: Alle Käufe, Verkäufe, Vokabel-Belohnungen, Wecker und Orders beider Geräte bleiben erhalten. Ohne Internet wird die Aktion auf dem Gerät gesichert und nachgeholt, sobald wieder Verbindung besteht.
 
 Der kleine Punkt neben dem Vermögen oben zeigt den Zustand: **grün** = überall aktuell, **gelb** = wird gerade gespeichert, **grau** = offline. Das bleibt im kostenlosen Firebase-Tarif (bis 20.000 Speichervorgänge pro Tag).
+
+## Wettkämpfe (nur mit Online-Konto)
+
+Unter **Gemeinsam → Wettkampf starten** gibt es drei Arten:
+
+- **Depot-Duell:** Jeder bekommt für den Wettkampf ein eigenes Duell-Depot mit 10.000 €. Dauer: 1 Stunde, 1 Tag, 3 Tage oder 1 Woche. Wer am Ende das meiste Vermögen hat, gewinnt. Das normale Konto bleibt unberührt. Gehandelt wird auf der Seite jeder Anlage: oben bei **Handeln für** das Duell auswählen. Im Duell gibt es keine Dividenden und kein Tagesgeld.
+- **Rendite-Rennen:** Alle spielen mit ihrem normalen Konto. Es gewinnt, wer ab dem Beitritt prozentual am meisten zulegt. Geld aus Vokabeln und aus der Gilde zählt dabei nicht mit.
+- **Freundes-Liga:** Eine eigene Rangliste ohne Enddatum, nur mit den eingeladenen Leuten.
+
+**Einladen:** Nach dem Starten erscheint ein Link (z. B. `…/kursheld/?w=K7MX2P`) und ein 6-stelliger Code. Der Knopf **Link teilen** öffnet WhatsApp & Co. Wer den Link öffnet, kann sofort mitmachen. Den Code kann man auch unter **Gemeinsam → Mit Code beitreten** eintippen. Man kann bei höchstens 10 laufenden Wettkämpfen gleichzeitig mitmachen.
+
+## Gilden (nur mit Online-Konto)
+
+Unter **Gemeinsam → Gilde gründen** wird man Anführer einer Gilde (höchstens 30 Mitglieder, jeder Spieler in höchstens einer Gilde). Einladen geht genauso per Link oder Code.
+
+- **Einzahlen:** Jedes Mitglied kann Bargeld in die Gildenkasse einzahlen. Das Geld gehört dann der Gilde und zählt nicht mehr zum eigenen Vermögen in der Rangliste.
+- **Anlegen:** Nur der Anführer handelt mit der Gildenkasse (**Gildengeld anlegen** oder auf einer Anlagen-Seite bei **Handeln für** die Gildenkasse wählen).
+- **Dividenden** der Gildenanlagen werden gleichmäßig an alle Mitglieder verteilt.
+- **Verkauft der Anführer etwas,** bekommen die Mitglieder zuerst ihr eingezahltes Geld zurück – anteilig nach dem, was jeder noch offen hat. Erst wenn alle ihr Geld wiederhaben, bleibt der Rest in der Kasse.
+- Ausgezahltes Geld landet automatisch beim Bargeld des Mitglieds, sobald es die App öffnet.
+- **Verlassen:** Wer geht, verzichtet auf sein noch offenes Geld. Geht der Anführer, wird das Mitglied Anführer, das am längsten dabei ist. Der Anführer kann die Rolle auch vorher übergeben. Geht das letzte Mitglied, wird die Gilde aufgelöst.
+- Die **Gilden-Rangliste** unter *Gemeinsam* zeigt die 20 reichsten Gilden.
+
+**Wichtig nach dem Update:** Die neuen Regeln aus `firestore.rules` müssen in Firebase veröffentlicht werden (Firestore Database → Regeln → alles ersetzen → Veröffentlichen). Sonst erscheint beim Gründen oder Beitreten „Keine Berechtigung“.

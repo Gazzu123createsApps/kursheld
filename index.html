@@ -246,6 +246,8 @@ const IC={
   book:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 0 2 2h13"/><path d="M9 8h6M9 11h4"/></svg>',
   trophy:'<svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
   user:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  group:'<svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.8"/><path d="M15.8 14.3A5.5 5.5 0 0 1 21.5 19.5"/></svg>',
+  share:'<svg class="ic" viewBox="0 0 24 24" width="18" height="18"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg>',
   back:'<svg class="ic" viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6"/></svg>',
   cam:'<svg class="ic" viewBox="0 0 24 24" width="20" height="20"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   pen:'<svg class="ic" viewBox="0 0 24 24" width="20" height="20"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
@@ -314,6 +316,8 @@ const ASSETS=[
  {sym:'LUNA',sec:'krypto',name:'Lunaris',type:'Krypto',risk:5,mu:0.1,vol:0.95,rho:0.3,beta:1.9,base:7,color:'#c4b5fd',icon:'🌙',desc:'Noch eine ausgedachte Kryptowährung. Fans glauben an den Mond, Kritiker an den Absturz.'}
 ];
 const IDX={};ASSETS.forEach((a,i)=>IDX[a.sym]=i);
+// Buchungsarten, die nur das Bargeld ändern (+ = dazu, − = weg). gdep = in Gildenkasse eingezahlt, gpay = aus der Gildenkasse bekommen
+const TXC={start:1,quiz:1,div:1,gpay:1,gdep:-1};
 
 function h32(a,b,c){
   let x=Math.imul((a|0)^0x9e3779b9,0x85ebca6b)^Math.imul((b|0)+0x632be5ab,0xc2b2ae35)^Math.imul((c|0)+0x27d4eb2f,0x165667b1);
@@ -548,7 +552,7 @@ function worthHistory(st,n){
     while(k<tx.length&&tx[k].t<=end){
       const x=tx[k++],td=dayOf(x.t);
       if(x.type==='snap'){cash=x.cash;sav=x.sav;sd=x.savDay;for(const s in hold)delete hold[s];Object.assign(hold,x.hold);}
-      else if(x.type==='start'||x.type==='quiz'||x.type==='div')cash+=x.amount;
+      else if(TXC[x.type])cash+=TXC[x.type]*x.amount;
       else if(x.type==='buy'){cash-=x.amount+FEE;hold[x.sym]=(hold[x.sym]||0)+x.qty;}
       else if(x.type==='sell'){cash+=x.amount-FEE;hold[x.sym]=(hold[x.sym]||0)-x.qty;}
       else if(x.type==='dep'){acc(td);cash-=x.amount;sav+=x.amount;}
@@ -571,7 +575,7 @@ function compactTx(st){
   let cash=0,sav=0,sd=dayOf(st.created);const hold={};
   old.forEach(x=>{const td=dayOf(x.t);
     if(x.type==='snap'){cash=x.cash;sav=x.sav;sd=x.savDay;for(const s in hold)delete hold[s];Object.assign(hold,x.hold);}
-    else if(x.type==='start'||x.type==='quiz'||x.type==='div')cash+=x.amount;
+    else if(TXC[x.type])cash+=TXC[x.type]*x.amount;
     else if(x.type==='buy'){cash-=x.amount+FEE;hold[x.sym]=(hold[x.sym]||0)+x.qty;}
     else if(x.type==='sell'){cash+=x.amount-FEE;hold[x.sym]=(hold[x.sym]||0)-x.qty;}
     else if(x.type==='dep'){sav*=Math.pow(1+SAV_R,td-sd);sd=td;cash-=x.amount;sav+=x.amount;}
@@ -606,11 +610,11 @@ const S={mode:'local',uid:null,name:'',st:null,view:'depot',arg:null,ui:{range:'
 let ST=null; // aktueller Spielstand
 function newState(name){
   const t=now();
-  return{v:1,name,created:t,cash:START,holdings:{},sav:{bal:0,day:dayOf(t)},tx:[{t,type:'start',amount:START}],vocab:{lists:[]},earn:{date:'',sum:0,words:{}},alerts:[],orders:[],divDay:dayOf(t),divSum:0};
+  return{v:1,name,created:t,cash:START,holdings:{},sav:{bal:0,day:dayOf(t)},tx:[{t,type:'start',amount:START}],vocab:{lists:[]},earn:{date:'',sum:0,words:{}},alerts:[],orders:[],divDay:dayOf(t),divSum:0,cts:[],guild:null};
 }
 function fixState(st){
   st.holdings=st.holdings||{};st.sav=st.sav||{bal:0,day:dayOf(now())};st.tx=st.tx||[];st.vocab=st.vocab||{lists:[]};st.vocab.lists=st.vocab.lists||[];
-  st.earn=st.earn||{date:'',sum:0,words:{}};st.earn.words=st.earn.words||{};st.alerts=Array.isArray(st.alerts)?st.alerts:[];st.orders=Array.isArray(st.orders)?st.orders:[];if(st.divDay==null)st.divDay=dayOf(now());st.divSum=st.divSum||0;st.del=Array.isArray(st.del)?st.del:[];return st;
+  st.earn=st.earn||{date:'',sum:0,words:{}};st.earn.words=st.earn.words||{};st.alerts=Array.isArray(st.alerts)?st.alerts:[];st.orders=Array.isArray(st.orders)?st.orders:[];if(st.divDay==null)st.divDay=dayOf(now());st.divSum=st.divSum||0;st.del=Array.isArray(st.del)?st.del:[];st.cts=Array.isArray(st.cts)?st.cts:[];if(st.guild===undefined)st.guild=null;return st;
 }
 const LP='kursheld.profiles',LC='kursheld.current';
 function localProfiles(){return store.get(LP)||{};}
@@ -636,7 +640,7 @@ function replay(st,ref){
   for(const x of tx){const td=dayOf(x.t);
     if(x.type==='snap'){cash=x.cash;sav.bal=x.sav;sav.day=x.savDay;for(const k in hold)delete hold[k];
       for(const k in x.hold){if(!(x.hold[k]>0))continue;const r=ref&&ref.holdings[k],avg=r&&r.qty>0?r.cost/r.qty:(IDX[k]!=null?priceAt(IDX[k],x.t):0);hold[k]={qty:x.hold[k],cost:x.hold[k]*avg};}}
-    else if(x.type==='start'||x.type==='quiz'||x.type==='div')cash+=x.amount;
+    else if(TXC[x.type])cash+=TXC[x.type]*x.amount;
     else if(x.type==='buy'){cash-=x.amount+FEE;const h=hold[x.sym]||(hold[x.sym]={qty:0,cost:0});h.qty+=x.qty;h.cost+=x.amount;}
     else if(x.type==='sell'){const h=hold[x.sym];if(!h)continue;const q=Math.min(x.qty,h.qty);if(q<=0)continue;
       cash+=(q>=x.qty-1e-12?x.amount:q*x.price)-FEE;h.cost*=1-q/h.qty;h.qty-=q;if(h.qty<1e-9)delete hold[x.sym];}
@@ -658,7 +662,7 @@ function mergeStates(A,B){
   const tm=new Map();A.tx.concat(B.tx).forEach(x=>{const k=txKey(x);if(!tm.has(k))tm.set(k,x);});
   out.tx=[...tm.values()].sort((a,b)=>a.t-b.t);
   const r=replay(out,B);out.cash=r.cash;out.holdings=r.holdings;out.sav=r.sav;
-  out.alerts=mergeById(A.alerts,B.alerts,del);out.orders=mergeById(A.orders,B.orders,del);
+  out.alerts=mergeById(A.alerts,B.alerts,del);out.orders=mergeById(A.orders,B.orders,del);out.cts=mergeById(A.cts,B.cts,del);
   const la=new Map(A.vocab.lists.map(l=>[l.id,l])),lists=mergeById(A.vocab.lists,B.vocab.lists,del);
   lists.forEach(l=>{const o=la.get(l.id),bl=B.vocab.lists.find(x=>x.id===l.id);[o,bl].forEach(src=>{if(!src||src===l)return;
     l.items.forEach(it=>{const s2=src.items.find(z=>z.id===it.id);if(s2){it.ok=Math.max(it.ok||0,s2.ok||0);it.bad=Math.max(it.bad||0,s2.bad||0);}});});});
@@ -678,9 +682,10 @@ const FB={ok:false};
 async function initFirebase(){
   const cfg=window.KURSHELD_FIREBASE;if(!cfg||!cfg.apiKey)return false;
   try{
-    const base='https://www.gstatic.com/firebasejs/10.12.2/';
+    const base=cfg.sdk||'https://www.gstatic.com/firebasejs/10.12.2/';
     const [a,au,fs]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
     FB.app=a.initializeApp(cfg);FB.auth=au.getAuth(FB.app);FB.db=fs.getFirestore(FB.app);FB.au=au;FB.fs=fs;FB.ok=true;
+    if(cfg.emulator){au.connectAuthEmulator(FB.auth,'http://'+cfg.emulator+':9099',{disableWarnings:true});fs.connectFirestoreEmulator(FB.db,cfg.emulator,8080);} // nur zum Testen
   }catch(e){console.warn('Firebase nicht verfügbar',e);FB.ok=false;}
   return FB.ok;
 }
@@ -696,6 +701,7 @@ function fbErr(e){
   if(c.includes('weak-password'))return'Das Passwort braucht mindestens 6 Zeichen.';
   if(c.includes('network'))return'Keine Internetverbindung.';
   if(c.includes('too-many-requests'))return'Zu viele Versuche – kurz warten.';
+  if(c.includes('permission-denied'))return'Keine Berechtigung. (Sind die neuen Firestore-Regeln veröffentlicht?)';
   return'Fehler: '+((e&&e.message)||c||'unbekannt');
 }
 let PENDING_NAME=null;
@@ -707,7 +713,7 @@ async function onlineLogin(name,pw){await FB.au.signInWithEmailAndPassword(FB.au
 const SYNC={rev:0,dirty:false,ver:0,busy:false,again:false,unsub:null,state:'ok'};
 function applyState(st,why){
   const focus=document.activeElement&&document.activeElement.matches&&document.activeElement.matches('input,textarea,select');
-  ST=fixState(st);
+  ST=fixState(st);syncShared();
   if(why==='remote'){toast('🔄 Vom anderen Gerät aktualisiert','',2500);}
   if(!$('#view'))return;
   if(focus||$('#evpop'))updateLive(true);else renderView();
@@ -721,6 +727,7 @@ function listenRemote(uid){
   if(SYNC.unsub){try{SYNC.unsub();}catch(_){}SYNC.unsub=null;}
   SYNC.unsub=FB.fs.onSnapshot(FB.fs.doc(FB.db,'users',uid),snap=>{
     if(snap.metadata.hasPendingWrites||!snap.exists()||!ST||S.uid!==uid)return;
+    if(SYNC.busy)return; // eigene Speicherung läuft gerade – die führt ohnehin zusammen
     const d=snap.data(),r=d.rev||0;if(!d.state||r<=SYNC.rev)return;
     SYNC.rev=r;
     if(SYNC.dirty){applyState(mergeStates(d.state,ST),'remote');saveRemote();}
@@ -760,6 +767,7 @@ async function saveRemote(forceUid){
       SYNC.dirty=false;try{store.del('kursheld.pend.'+id);}catch(_){}
     }
     await FB.fs.setDoc(FB.fs.doc(FB.db,'leaderboard',id),Object.assign(publicEntry(res.st),{updatedAt:FB.fs.serverTimestamp()}));
+    syncContestSnaps(res.st);
   }catch(e){console.warn(e);if(navigator.onLine&&!(String(e&&e.code).includes('unavailable')))toast('Online-Speichern fehlgeschlagen – neuer Versuch gleich: '+fbErr(e),'err');}
   SYNC.busy=false;syncBadge();
   if(SYNC.again){SYNC.again=false;setTimeout(saveRemote,300);}
@@ -786,8 +794,8 @@ async function fetchRanking(){
 }
 
 /* ================================================================ UI-Grundgerüst */
-const NAV=[['depot','Depot',IC.wallet],['markt','Markt',IC.chart],['vokabeln','Vokabeln',IC.book],['rangliste','Rangliste',IC.trophy],['profil','Profil',IC.user]];
-function navHtml(){return NAV.map(([k,l,ic])=>'<button class="nb'+(S.view===k||(k==='markt'&&(S.view==='aktie'||S.view==='wecker'))||(k==='vokabeln'&&S.view==='abfrage')?' on':'')+'" data-go="'+k+'">'+ic+'<span>'+l+'</span></button>').join('');}
+const NAV=[['depot','Depot',IC.wallet],['markt','Markt',IC.chart],['vokabeln','Vokabeln',IC.book],['gemeinsam','Gemeinsam',IC.group],['rangliste','Rangliste',IC.trophy],['profil','Profil',IC.user]];
+function navHtml(){return NAV.map(([k,l,ic])=>'<button class="nb'+(S.view===k||(k==='markt'&&(S.view==='aktie'||S.view==='wecker'))||(k==='vokabeln'&&S.view==='abfrage')||(k==='gemeinsam'&&(S.view==='gilde'||S.view==='wk'))?' on':'')+'" data-go="'+k+'">'+ic+'<span>'+l+'</span></button>').join('');}
 function renderShell(){
   $('#app').innerHTML=
    '<div class="shell"><aside class="side"><div class="logo"><div class="mk">'+IC.logo+'</div><span class="grad">Kursheld</span></div><div id="sidenav">'+navHtml()+'</div>'+
@@ -803,19 +811,20 @@ function renderShell(){
 function setNav(){const h=navHtml();const a=$('#sidenav'),b=$('#botnav');if(a)a.innerHTML=h;if(b)b.innerHTML=h;}
 function go(v,arg){
   S.view=v;S.arg=arg||null;
-  const h=v==='aktie'?'aktie-'+arg:v;
+  const h=v==='aktie'?'aktie-'+arg:v==='wk'?'wk-'+arg:v;
   if(location.hash.slice(1)!==h){try{history.replaceState(null,'','#'+h);}catch(_){location.hash=h;}}
   setNav();renderView();window.scrollTo(0,0);
 }
 function routeFromHash(){
   const h=(location.hash||'').slice(1);
   if(h.startsWith('aktie-')&&IDX[h.slice(6)]!=null){S.view='aktie';S.arg=h.slice(6);}
-  else if(['depot','markt','vokabeln','rangliste','profil','abfrage','wecker'].includes(h)){S.view=h==='abfrage'?'vokabeln':h;}
+  else if(h.startsWith('wk-')&&h.length===9){S.view='wk';S.arg=h.slice(3);}
+  else if(['depot','markt','vokabeln','rangliste','profil','abfrage','wecker','gemeinsam','gilde'].includes(h)){S.view=h==='abfrage'?'vokabeln':h;}
   else S.view='depot';
 }
 function renderView(){
   const v=$('#view');if(!v)return;
-  const fn={depot:viewDepot,markt:viewMarkt,aktie:viewAktie,vokabeln:viewVokabeln,abfrage:viewAbfrage,rangliste:viewRang,profil:viewProfil,wecker:viewWecker}[S.view]||viewDepot;
+  const fn={depot:viewDepot,markt:viewMarkt,aktie:viewAktie,vokabeln:viewVokabeln,abfrage:viewAbfrage,rangliste:viewRang,profil:viewProfil,wecker:viewWecker,gemeinsam:viewGemeinsam,gilde:viewGilde,wk:viewWk}[S.view]||viewDepot;
   v.innerHTML='<div class="view">'+fn()+'</div>';
   afterRender();updateLive(true);
 }
@@ -825,6 +834,8 @@ function afterRender(){
   if(S.view==='markt')applySearch();
   if(S.view==='rangliste'&&(!S.rank.list||now()-S.rank.at>60000))fetchRanking();
   if(S.view==='abfrage'){const i=$('#qin');if(i)setTimeout(()=>i.focus(),50);}
+  if(S.view==='wk'&&S.mode==='online')watchContest(S.arg);else unwatchContest();
+  if(S.view==='gemeinsam'&&S.mode==='online'&&(!GM.grank||now()-GM.grankAt>60000))fetchGRank();
 }
 function toast(msg,kind,ms){
   const d=document.createElement('div');d.className='toast '+(kind||'');d.textContent=msg;$('#toasts').appendChild(d);
@@ -859,6 +870,12 @@ function updateLive(force){
       case'cash':if(!ST)return;txt=fmtE(ST.cash);break;
       case'earn':if(!ST)return;txt=fmtE(earnToday(),0)+' / '+fmtE(DAILY_CAP,0);break;
       case'earnbar':if(!ST)return;el.style.width=(earnToday()/DAILY_CAP*100)+'%';return;
+      case'gworth':if(!GM.guild)return;txt=fmtE(gWorth(GM.guild,t));break;
+      case'gval':{const h=GM.guild&&GM.guild.hold&&GM.guild.hold[p[1]];if(!h)return;txt=fmtE(h.qty*priceAt(IDX[p[1]],t));break;}
+      case'gpl':{const h=GM.guild&&GM.guild.hold&&GM.guild.hold[p[1]];if(!h)return;const c=h.cost?h.qty*priceAt(IDX[p[1]],t)/h.cost-1:0;txt=fmtP(c);cls='sub '+(c>=0?'up':'down');break;}
+      case'dworth':{const dd=GM.duelMe[p[1]];if(!dd)return;const C=GM.c[p[1]],T=C&&C.c&&C.c.end?Math.min(t,C.c.end):t;txt=fmtE((dd.cash||0)+holdVal(dd.hold||{},T));break;}
+      case'dval':{const dd=GM.duelMe[p[1]],h=dd&&dd.hold&&dd.hold[p[2]];if(!h)return;txt=fmtE(h.qty*priceAt(IDX[p[2]],t));break;}
+      case'wkleft':{const e=+p[1];txt=e>t?fmtDur(e-t):'vorbei';break;}
       default:return;
     }
     if(txt!=null&&el.textContent!==txt){
@@ -875,6 +892,9 @@ setInterval(()=>{
   if(S.view==='aktie')drawAssetChart();
   if(S.view==='depot'&&liveN%5===0)drawWorthChart();
   if(S.view==='rangliste'&&liveN%5===0&&!S.rank.loading)renderRankList();
+  if(S.view==='wk'&&liveN%5===0)renderWkList();
+  if(S.view==='gemeinsam'&&liveN%10===0){const el=$('#grank');if(el&&GM.grank)el.innerHTML=gRankHtml();}
+  if(liveN%20===0)sharedTick();
   if(S.view==='rangliste'&&now()-S.rank.at>60000&&!S.rank.loading)fetchRanking();
 },1000);
 
@@ -1013,7 +1033,7 @@ function viewMarkt(){
   const types=['Alle','Im Depot','Dividende','Wecker','ETF','Aktie','Krypto','Rohstoff','Anleihe'];
   const rows=ASSETS.filter(a=>S.ui.filter==='Alle'||(S.ui.filter==='Im Depot'?!!ST.holdings[a.sym]:S.ui.filter==='Dividende'?!!a.div:S.ui.filter==='Wecker'?(alertsFor(a.sym).some(x=>!x.fired)||ordersFor(a.sym).some(x=>!x.done)):a.type===S.ui.filter)).map(a=>{const i=IDX[a.sym],own=ST.holdings[a.sym],nal=alertsFor(a.sym).filter(x=>!x.fired).length+ordersFor(a.sym).filter(x=>!x.done).length;
     return'<div class="li" data-asset="'+a.sym+'" data-q="'+esc(searchKey(a))+'">'+logo(a)+'<div class="sp"><div class="nm">'+esc(a.name)+(own?' <span class="tag you">im Depot</span>':'')+(nal?' <span title="Wecker oder Order aktiv">🔔</span>':'')+'</div><div class="sub">'+a.type+(a.div?' · 💸 '+fmtN(a.div*100,1)+' %':'')+' · Risiko '+riskHtml(a.risk)+'</div></div>'+spark(i)+'<div class="r" style="min-width:96px"><div class="num" style="font-weight:700" data-l="price:'+a.sym+'"></div><div class="num" data-l="chg:'+a.sym+'"></div></div></div>';}).join('');
-  return'<div class="pageh"><h2>Markt</h2><span class="sp"></span><button class="btn sm" data-go="wecker">🔔 Wecker &amp; Orders</button></div>'+
+  return acctBanner()+'<div class="pageh"><h2>Markt</h2><span class="sp"></span><button class="btn sm" data-go="wecker">🔔 Wecker &amp; Orders</button></div>'+
    '<div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" id="msearch" type="search" placeholder="Suchen, z. B. Gold, Bank, Krypto …" autocomplete="off" value="'+esc(S.ui.search||'')+'"><button class="sx" id="msx" title="Suche löschen"'+(S.ui.search?'':' hidden')+'>✕</button></div>'+
    '<div class="seg" style="margin-bottom:12px;overflow:auto">'+types.map(t=>'<button class="'+(S.ui.filter===t?'on':'')+'" data-filter="'+t+'">'+t+'</button>').join('')+'</div>'+
    '<div class="card"><div class="list" id="mlist">'+(rows||'<div class="empty"><div class="e">🔍</div>Hier ist gerade nichts.</div>')+'</div><div class="empty" id="mnone" hidden><div class="e">🔍</div>Keine Anlage gefunden.<br><span class="sub">Probier einen anderen Namen oder stelle den Filter auf „Alle“.</span></div></div>'+
@@ -1026,7 +1046,8 @@ function viewAktie(){
   const s=S.arg,i=IDX[s],a=ASSETS[i],t=now(),d=dayOf(t),own=ST.holdings[s],p=path(i,d),fr=Math.floor(fracOf(t)*TICKS);
   let hi=closeP(i,d-1),lo=hi;for(let j=0;j<=fr;j++){const v=Math.exp(p[j]);hi=Math.max(hi,v);lo=Math.min(lo,v);}
   const y1=priceAt(i,t)/closeP(i,d-YEAR)-1;
-  const buy=S.ui.trade==='buy';
+  const ac=curAcct(),dp=acctDepot(ac),aown=dp.hold[s];if(!aown)S.ui.trade='buy';
+  const buy=S.ui.trade==='buy',who=ac==='me'?'':ac==='g'?' für die Gilde':' im Duell';
   return'<div class="pageh"><button class="back" data-go="markt">'+IC.back+'</button>'+logo(a,true)+'<div class="sp"><h2>'+esc(a.name)+'</h2><div class="sub">'+a.type+' · Risiko '+riskHtml(a.risk)+'</div></div></div>'+
    '<div class="grid g2"><div class="grid" style="align-content:start">'+
     '<div class="card"><div class="row" style="align-items:flex-end;flex-wrap:wrap"><div class="sp"><div class="big num" data-l="price:'+s+'"></div><span class="chip num" data-l="chg:'+s+'"></span> <span class="sub">heute</span></div>'+
@@ -1038,11 +1059,13 @@ function viewAktie(){
     (function(){const l=recentEvents(d-120,d).filter(e=>e.J[s]||(e.boom&&e.boom.sym===s)).slice(0,6);return l.length?'<div class="card"><h3>📰 Nachrichten</h3>'+newsHtml(l,false)+'</div>':'';})()+
    '</div><div class="grid" style="align-content:start">'+
     (own?'<div class="card"><h3>In deinem Depot</h3><div class="row"><div class="sp"><div class="num" style="font-weight:800;font-size:22px" data-l="hval:'+s+'"></div><div class="sub">'+fmtQ(own.qty)+' Stück · bezahlt '+fmtE(own.cost)+'</div><div class="sub">Ø Kaufpreis: <b style="color:#fde68a">'+fmtE(own.cost/own.qty)+'</b> pro Stück</div></div><div data-l="hpl:'+s+'"></div></div></div>':'')+
-    '<div class="card"><div class="seg" style="margin-bottom:14px"><button class="'+(buy?'on':'')+'" data-trade="buy">Kaufen</button><button class="'+(!buy?'on':'')+'" data-trade="sell"'+(own?'':' disabled')+'>Verkaufen</button></div>'+
+    (ac!=='me'&&aown?'<div class="card"><h3>'+esc(acctName(ac))+'</h3><div class="row"><div class="sp"><div class="num" style="font-weight:800;font-size:22px">'+fmtE(aown.qty*priceAt(i,t))+'</div><div class="sub">'+fmtQ(aown.qty)+' Stück · bezahlt '+fmtE(aown.cost)+'</div></div><div class="sub '+(aown.qty*priceAt(i,t)>=aown.cost?'up':'down')+'">'+fmtP(aown.cost?aown.qty*priceAt(i,t)/aown.cost-1:0)+'</div></div></div>':'')+
+    '<div class="card">'+acctPicker(ac)+'<div class="seg" style="margin-bottom:14px"><button class="'+(buy?'on':'')+'" data-trade="buy">Kaufen</button><button class="'+(!buy?'on':'')+'" data-trade="sell"'+(aown?'':' disabled')+'>Verkaufen</button></div>'+
     '<div class="field"><label>'+(buy?'Wie viel möchtest du anlegen?':'Für wie viel möchtest du verkaufen?')+'</label><input class="inp lg num" id="amt" inputmode="decimal" placeholder="0,00 €" autocomplete="off"></div>'+
     '<div class="qk">'+(buy?[100,500,1000].map(v=>'<button class="btn sm" data-amt="'+v+'">'+fmtE(v,0)+'</button>').join('')+'<button class="btn sm" data-amt="max">Alles</button>':'<button class="btn sm" data-amt="half">Hälfte</button><button class="btn sm" data-amt="all">Alles</button>')+'</div>'+
-    '<div class="sub" id="amtHint" style="min-height:20px;margin-bottom:12px">Verfügbar: '+(buy?fmtE(ST.cash)+' Bargeld':fmtE(own?own.qty*priceAt(i,t):0))+'</div>'+
-    '<button class="btn full '+(buy?'buy':'sell')+'" data-act="'+(buy?'buy':'sell')+'">'+(buy?'Jetzt kaufen':'Jetzt verkaufen')+'</button>'+
+    '<div class="sub" id="amtHint" style="min-height:20px;margin-bottom:12px">Verfügbar: '+(buy?fmtE(dp.cash)+' Bargeld':fmtE(aown?aown.qty*priceAt(i,t):0))+'</div>'+
+    '<button class="btn full '+(buy?'buy':'sell')+'" data-act="'+(buy?'buy':'sell')+'">'+(buy?'Jetzt'+who+' kaufen':'Jetzt'+who+' verkaufen')+'</button>'+
+    (ac==='g'&&!buy?'<div class="hint mt">Der Erlös geht zuerst anteilig an die Mitglieder zurück, bis jeder seine Einzahlung wiederhat. Was danach übrig ist, bleibt in der Gildenkasse.</div>':'')+
     '<div class="hint mt">Gebühr pro Order: '+fmtE(FEE,0)+'. Du kannst auch Bruchteile kaufen, z. B. 0,25 Stück.</div></div>'+
     '<div class="card"><h3>📋 Limit-Order</h3><div class="sub" style="margin-bottom:12px">Kauf oder Verkauf, der von selbst passiert, sobald der Kurs deinen Wert erreicht.</div>'+(ordersFor(s).length?'<div class="list" style="margin-bottom:12px">'+ordersFor(s).map(x=>orderRow(x,false)).join('')+'</div>':'')+orderForm(s)+'</div>'+
     '<div class="card"><h3>🔔 Kurs-Wecker</h3>'+(alertsFor(s).length?'<div class="list" style="margin-bottom:12px">'+alertsFor(s).map(x=>alertRow(x,false)).join('')+'</div>':'')+alertForm(s)+'<div class="hint mt">'+(notifState()==='granted'?'Benachrichtigungen sind an.':'Beim ersten Wecker fragt dein Gerät, ob Kursheld Benachrichtigungen schicken darf.')+'</div></div>'+
@@ -1060,11 +1083,12 @@ function drawAssetChart(){
 }
 function parseAmt(v){v=String(v||'').replace(/[^\d,.\-]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return parseFloat(v);}
 function tradeHint(){
-  const el=$('#amtHint'),inp=$('#amt');if(!el||!inp)return;const s=S.arg,p=price(s),v=parseAmt(inp.value);
-  if(!(v>0)){el.textContent='Verfügbar: '+(S.ui.trade==='buy'?fmtE(ST.cash)+' Bargeld':fmtE((ST.holdings[s]?ST.holdings[s].qty:0)*p));return;}
+  const el=$('#amtHint'),inp=$('#amt');if(!el||!inp)return;const s=S.arg,p=price(s),v=parseAmt(inp.value),dp=acctDepot(curAcct());
+  if(!(v>0)){el.textContent='Verfügbar: '+(S.ui.trade==='buy'?fmtE(dp.cash)+' Bargeld':fmtE((dp.hold[s]?dp.hold[s].qty:0)*p));return;}
   el.textContent=(S.ui.trade==='buy'?'≈ '+fmtQ(v/p)+' Stück · insgesamt '+fmtE(v+FEE)+' mit Gebühr':'≈ '+fmtQ(v/p)+' Stück · du bekommst '+fmtE(Math.max(0,v-FEE))+' nach Gebühr');
 }
 function doBuy(){
+  if(curAcct()!=='me')return acctTrade('buy');
   const s=S.arg,p=price(s),v=Math.round(parseAmt($('#amt').value)*100)/100;
   if(!(v>=1))return toast('Bitte mindestens 1 € eingeben.','err');
   if(v+FEE>ST.cash+1e-9)return toast('Nicht genug Bargeld (inkl. 1 € Gebühr).','err');
@@ -1073,6 +1097,7 @@ function doBuy(){
   toast('Gekauft: '+fmtQ(q)+' '+ASSETS[IDX[s]].name+' für '+fmtE(v),'ok');renderView();
 }
 function doSell(all){
+  if(curAcct()!=='me')return acctTrade('sell');
   const s=S.arg,p=price(s),h=ST.holdings[s];if(!h)return;
   let q;if(all)q=h.qty;else{const v=parseAmt($('#amt').value);if(!(v>0))return toast('Bitte einen Betrag eingeben.','err');q=Math.min(h.qty,v/p);}
   if(q>=h.qty*0.9999)q=h.qty;const amt=q*p;
@@ -1294,6 +1319,537 @@ function viewRang(){
    '<div class="card"><div class="list" id="ranklist">'+(S.rank.list||!on?rankListHtml():'<div class="empty"><span class="spin"></span> Lade Rangliste …</div>')+'</div></div>';
 }
 
+
+/* ================================================================ Gemeinsam: Wettkämpfe & Gilden (nur mit Online-Konto) */
+const clone=o=>JSON.parse(JSON.stringify(o));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const r2=v=>Math.round(v*100)/100;
+const fl2=v=>Math.floor(v*100+1e-6)/100;
+const CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newCode(){const a=new Uint32Array(6);crypto.getRandomValues(a);let c='';for(const x of a)c+=CODE_ABC[x%CODE_ABC.length];return c;}
+const normCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+const GMAX=30, WK_MAX=10;
+const WK={
+ duell:{ic:'⚔️',l:'Depot-Duell',d:'Alle starten mit 10.000 € in einem eigenen Duell-Depot. Wer am Ende das meiste Vermögen hat, gewinnt. Dein normales Konto bleibt unberührt.'},
+ rennen:{ic:'🏁',l:'Rendite-Rennen',d:'Ihr spielt mit eurem normalen Konto. Es gewinnt, wer prozentual am meisten zulegt. Geld aus Vokabeln und aus der Gilde zählt dabei nicht mit.'},
+ liga:{ic:'🏆',l:'Freundes-Liga',d:'Eure eigene Rangliste ohne Enddatum – nur mit den Leuten, die du einlädst. Gezählt wird das ganze Vermögen.'}
+};
+const WK_DUR=[[3600e3,'1 Stunde'],[86400e3,'1 Tag'],[3*86400e3,'3 Tage'],[7*86400e3,'1 Woche']];
+const GM={guild:null,gcode:null,unsubG:null,c:{},cw:null,cunsub:null,duelMe:{},unsubD:{},grank:null,grankAt:0,grLoading:false,grErr:'',claiming:false,gdiv:false};
+const cref=code=>FB.fs.doc(FB.db,'contests',code);
+const pref=(code,u)=>FB.fs.doc(FB.db,'contests',code,'players',u);
+const gref=code=>FB.fs.doc(FB.db,'guilds',code);
+function errMsg(e){return e&&e.kh?e.message:fbErr(e);}
+function khErr(m){const e=new Error(m);e.kh=true;return e;}
+function needOnline(){if(S.mode!=='online'||!FB.ok)throw khErr('Das geht nur mit einem Online-Konto.');}
+function fmtDur(ms){const m=Math.max(0,Math.floor(ms/60000)),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;
+  if(d)return d+(d===1?' Tag ':' Tage ')+h+' Std';if(h)return h+' Std '+mi+' Min';if(mi)return mi+' Min';return Math.max(0,Math.ceil(ms/1000))+' Sek';}
+async function busyRun(btn,fn){
+  if(btn.disabled)return;const old=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
+  try{await fn();}catch(e){console.warn(e);toast(errMsg(e),'err',6000);}
+  if(btn.isConnected){btn.disabled=false;btn.innerHTML=old;}
+}
+async function freeCode(){
+  for(let k=0;k<8;k++){const c=newCode(),[a,b]=await Promise.all([FB.fs.getDoc(cref(c)),FB.fs.getDoc(gref(c))]);if(!a.exists()&&!b.exists())return c;}
+  throw khErr('Kein freier Code gefunden – bitte nochmal versuchen.');
+}
+
+// Ändert den eigenen Spielstand und andere Dokumente (z. B. die Gilde) in EINER Transaktion –
+// so kann bei Ein- und Auszahlungen kein Geld verloren gehen oder doppelt entstehen.
+async function atomic(refs,fn){
+  needOnline();clearTimeout(saveTimer);
+  for(let k=0;SYNC.busy&&k<200;k++)await sleep(100);
+  SYNC.busy=true;syncBadge();
+  const ver=SYNC.ver,mine=clone(ST),uref=FB.fs.doc(FB.db,'users',S.uid);let out=null;
+  try{
+    await FB.fs.runTransaction(FB.db,async tr=>{
+      const us=await tr.get(uref),snaps=[];for(const r of refs)snaps.push(await tr.get(r));
+      const rd=us.exists()?us.data():null,rr=rd&&rd.rev||0;
+      const st=fixState(rd&&rd.state&&rr>SYNC.rev?mergeStates(rd.state,mine):clone(mine));
+      const res=fn(st,snaps,tr);
+      tr.set(uref,{name:st.name,state:clone(st),rev:rr+1,updatedAt:FB.fs.serverTimestamp()});
+      out={st,rev:rr+1,res};
+    });
+    SYNC.rev=out.rev;
+    if(SYNC.ver!==ver){ST=fixState(mergeStates(out.st,ST));SYNC.dirty=true;}
+    else{ST=fixState(out.st);SYNC.dirty=false;try{store.del('kursheld.pend.'+S.uid);}catch(_){}}
+    FB.fs.setDoc(FB.fs.doc(FB.db,'leaderboard',S.uid),Object.assign(publicEntry(ST),{updatedAt:FB.fs.serverTimestamp()})).catch(()=>{});
+    syncContestSnaps(ST);syncShared();
+  }finally{
+    SYNC.busy=false;syncBadge();
+    if(SYNC.again||SYNC.dirty){SYNC.again=false;setTimeout(saveRemote,300);}
+  }
+  return out.res;
+}
+
+/* ---------- Wettkämpfe ---------- */
+const FLOW={quiz:1,gpay:1,gdep:-1}; // Geld, das nicht durch Anlegen entsteht – zählt beim Rendite-Rennen nicht
+function flowsSince(st,from,to){let f=0;for(const x of st.tx){const k=FLOW[x.type];if(k&&x.t>=from&&(!to||x.t<=to))f+=k*x.amount;}return r2(f);}
+function pubSnap(st){const e=publicEntry(st);return{cash:e.cash,hold:e.hold,savBal:e.savBal,savDay:e.savDay};}
+const SNAPK={};
+// Rendite-Rennen & Liga: Depot-Stand an den Wettkampf melden (nur wenn sich etwas geändert hat)
+function syncContestSnaps(st){
+  if(!FB.ok||S.mode!=='online'||!st)return;const t=now();
+  (st.cts||[]).forEach(c=>{
+    if(c.kind==='duell'||(c.end&&t>c.end))return;
+    const sn=pubSnap(st);sn.flows=c.kind==='rennen'?flowsSince(st,c.joined,c.end):0;
+    const k=JSON.stringify(sn);if(SNAPK[c.id]===k)return;SNAPK[c.id]=k;
+    FB.fs.updateDoc(pref(c.code,S.uid),Object.assign(sn,{updatedAt:FB.fs.serverTimestamp()})).catch(e=>{delete SNAPK[c.id];console.warn('Wettkampf-Stand',e);});
+  });
+}
+async function createContest(kind,name,dur){
+  needOnline();name=String(name).trim().replace(/\s+/g,' ');
+  if(!WK[kind])throw khErr('Unbekannte Wettkampf-Art.');
+  if(name.length<3||name.length>30)throw khErr('Der Name braucht 3 bis 30 Zeichen.');
+  if(activeCts().length>=WK_MAX)throw khErr('Du kannst höchstens bei '+WK_MAX+' Wettkämpfen gleichzeitig mitmachen.');
+  const code=await freeCode(),t=now();
+  await FB.fs.setDoc(cref(code),{code,kind,name,owner:S.uid,ownerName:ST.name,start:t,end:kind==='liga'?0:t+dur,created:t});
+  await joinContest(code,true);
+  setTimeout(()=>shareModal('w',code,name),400);
+}
+const activeCts=()=>(ST.cts||[]).filter(c=>!c.end||c.end>now());
+async function joinContest(code,quiet){
+  needOnline();code=normCode(code);
+  const sn=await FB.fs.getDoc(cref(code));if(!sn.exists())throw khErr('Diesen Wettkampf gibt es nicht (mehr).');
+  const c=sn.data();closeModal();
+  if(ST.cts.some(x=>x.code===code))return go('wk',code);
+  if(c.end&&now()>c.end){go('wk',code);throw khErr('Dieser Wettkampf ist schon vorbei – du kannst dir aber das Ergebnis ansehen.');}
+  if(activeCts().length>=WK_MAX)throw khErr('Du kannst höchstens bei '+WK_MAX+' Wettkämpfen gleichzeitig mitmachen.');
+  const t=now(),d={name:ST.name,joined:t,updatedAt:FB.fs.serverTimestamp()};
+  if(c.kind==='duell')Object.assign(d,{cash:START,hold:{},n:0});
+  else Object.assign(d,pubSnap(ST),{base:r2(worth(ST)),flows:0});
+  await FB.fs.setDoc(pref(code,S.uid),d);
+  const id=code+'-'+t.toString(36);SNAPK[id]=JSON.stringify(Object.assign(pubSnap(ST),{flows:0}));
+  ST.cts.push({id,code,kind:c.kind,name:c.name,end:c.end||0,joined:t,upd:t});save();syncShared();
+  if(!quiet)toast((WK[c.kind]||{}).ic+' Du machst mit bei „'+c.name+'“!','ok');
+  go('wk',code);
+}
+async function leaveContest(code){
+  const c=ST.cts.find(x=>x.code===code);closeModal();if(!c)return go('gemeinsam');
+  if(!c.end||now()<c.end){try{await FB.fs.deleteDoc(pref(code,S.uid));}catch(e){console.warn(e);}}
+  ST.del.push(c.id);ST.cts=ST.cts.filter(x=>x.id!==c.id);save();syncShared();
+  if(S.ui.acct==='d:'+code)S.ui.acct='me';
+  toast(c.end&&now()>c.end?'Aus deiner Liste entfernt.':'Du hast „'+c.name+'“ verlassen.','ok');go('gemeinsam');
+}
+function wkLeaveModal(code){
+  const c=ST.cts.find(x=>x.code===code);if(!c)return;const over=c.end&&now()>c.end;
+  modal('<h2>'+(over?'Aus der Liste entfernen?':'Wettkampf verlassen?')+'</h2><div class="sub">'+(over?'„'+esc(c.name)+'“ verschwindet aus deiner Liste. Das Ergebnis bleibt für die anderen sichtbar.':'Du verschwindest aus der Wertung von „'+esc(c.name)+'“.'+(c.kind==='duell'?' Dein Duell-Depot wird gelöscht.':''))+'</div>'+
+   '<div class="row mt" style="gap:8px"><button class="btn sp" data-act="close">Abbrechen</button><button class="btn sell sp" data-act="wkleave2" data-code="'+code+'">'+(over?'Entfernen':'Verlassen')+'</button></div>');
+}
+// Ein eigenes Duell-Depot: {cash, hold:{SYM:{qty,cost}}}
+function depotTrade(dp,side,sym,v,all){
+  const p=price(sym);
+  if(side==='buy'){
+    v=r2(v);if(!(v>=1))throw khErr('Bitte mindestens 1 € eingeben.');
+    if(v+FEE>dp.cash+1e-9)throw khErr('Nicht genug Bargeld (inkl. 1 € Gebühr). Verfügbar: '+fmtE(dp.cash));
+    const q=v/p;dp.cash=r2(dp.cash-v-FEE);const h=dp.hold[sym]||(dp.hold[sym]={qty:0,cost:0});h.qty+=q;h.cost=r2(h.cost+v);return{qty:q,amt:v,p};
+  }
+  const h=dp.hold[sym];if(!h)throw khErr('Davon ist nichts im Depot.');
+  let q=all?h.qty:Math.min(h.qty,v/p);if(!(q>0))throw khErr('Bitte einen Betrag eingeben.');if(q>=h.qty*0.9999)q=h.qty;
+  const m=q*p;if(m<FEE)throw khErr('Der Betrag ist kleiner als die Gebühr.');
+  h.cost=r2(h.cost*(1-q/h.qty));h.qty-=q;if(h.qty<1e-9)delete dp.hold[sym];dp.cash=r2(dp.cash+m-FEE);return{qty:q,amt:m,p};
+}
+async function duelTrade(code,side,sym,v,all){
+  needOnline();const c=ST.cts.find(x=>x.code===code);
+  if(!c||(c.end&&now()>c.end))throw khErr('Das Duell ist vorbei – handeln geht nicht mehr.');
+  const ref=pref(code,S.uid);
+  return FB.fs.runTransaction(FB.db,async tr=>{
+    const sn=await tr.get(ref);if(!sn.exists())throw khErr('Du bist nicht (mehr) in diesem Duell.');
+    const d=sn.data(),dp={cash:d.cash,hold:d.hold||{}},r=depotTrade(dp,side,sym,v,all);
+    tr.update(ref,{cash:dp.cash,hold:dp.hold,n:(d.n||0)+1,updatedAt:FB.fs.serverTimestamp()});return r;
+  });
+}
+function wkEntries(code){
+  const C=GM.c[code];if(!C||!C.c||!C.players)return null;const c=C.c,T=c.end?Math.min(now(),c.end):now();
+  return C.players.map(p=>{let w,score;
+    if(c.kind==='duell'){w=(p.cash||0)+holdVal(p.hold||{},T);score=w;}
+    else{w=worthPublic(p,T);score=c.kind==='rennen'?(p.base>0?(w-(p.flows||0))/p.base-1:0):w;}
+    return Object.assign({},p,{w,score});}).sort((a,b)=>b.score-a.score);
+}
+const nMit=n=>n+(n===1?' Mitglied':' Mitglieder');
+const agoShort=ms=>ms<60000?'gerade eben':'vor '+agoStr(ms);
+function nameColor(n){return'hsl('+(Math.abs([...String(n)].reduce((a,c)=>a*31+c.charCodeAt(0),7))%360)+' 70% 55%)';}
+function wkListHtml(code){
+  const L=wkEntries(code),C=GM.c[code];if(!L)return'<div class="empty"><span class="spin"></span> Lade Wertung …</div>';
+  if(!L.length)return'<div class="empty"><div class="e">🏁</div>Noch niemand dabei. Lade deine Freunde ein!</div>';
+  const kind=C.c.kind;
+  return L.map((e,k)=>{const me=e.id===S.uid,m=k===0?'🥇':k===1?'🥈':k===2?'🥉':(k+1)+'.';
+    const main=kind==='rennen'?fmtP(e.score):fmtE(e.w,0),mc=kind==='rennen'?(e.score>=0?'up':'down'):'';
+    const sub=kind==='rennen'?'Vermögen '+fmtE(e.w,0):fmtP(e.w/START-1);
+    return'<div class="li'+(me?' me':'')+'" style="cursor:default"><div class="medal">'+m+'</div><div class="av" style="background:'+nameColor(e.name)+';color:#06102a;font-weight:800;font-size:16px">'+esc(String(e.name).slice(0,1).toUpperCase())+'</div>'+
+     '<div class="sp"><div class="nm">'+esc(e.name)+(me?'<span class="tag you">Du</span>':'')+'</div><div class="sub">'+(kind==='duell'?(e.n||0)+((e.n||0)===1?' Order':' Orders'):kind==='rennen'?'Start: '+fmtE(e.base||0,0):'Spieler')+'</div></div>'+
+     '<div class="r"><div class="num '+mc+'" style="font-weight:800">'+main+'</div><div class="sub num">'+sub+'</div></div></div>';}).join('');
+}
+function renderWkList(){const el=$('#wklist');if(el&&S.view==='wk')el.innerHTML=wkListHtml(S.arg);}
+function watchContest(code){
+  if(!FB.ok||GM.cw===code)return;unwatchContest();GM.cw=code;
+  FB.fs.getDoc(cref(code)).then(sn=>{if(GM.cw!==code)return;
+    const C=GM.c[code]||(GM.c[code]={players:null});if(!sn.exists())C.missing=true;else{C.c=sn.data();C.missing=false;}
+    if(S.view==='wk'&&S.arg===code)renderView();}).catch(e=>{toast(fbErr(e),'err');});
+  GM.cunsub=FB.fs.onSnapshot(FB.fs.collection(FB.db,'contests',code,'players'),qs=>{
+    const C=GM.c[code]||(GM.c[code]={players:null}),first=!C.players;C.players=qs.docs.map(d=>Object.assign({id:d.id},d.data()));
+    if(S.view==='wk'&&S.arg===code){if(first||!$('#wklist'))renderView();else renderWkList();}
+  },e=>console.warn('Wettkampf',e));
+}
+function unwatchContest(){if(GM.cunsub){try{GM.cunsub();}catch(_){}}GM.cunsub=null;GM.cw=null;}
+function listenDuels(){
+  const want=new Set((ST&&ST.cts||[]).filter(c=>c.kind==='duell').map(c=>c.code));
+  for(const k in GM.unsubD)if(!want.has(k)){try{GM.unsubD[k]();}catch(_){}delete GM.unsubD[k];delete GM.duelMe[k];}
+  want.forEach(code=>{if(GM.unsubD[code])return;
+    GM.unsubD[code]=FB.fs.onSnapshot(pref(code,S.uid),sn=>{if(sn.exists())GM.duelMe[code]=sn.data();else delete GM.duelMe[code];
+      if((S.view==='wk'&&S.arg===code)||(S.view==='aktie'&&S.ui.acct==='d:'+code))if(!document.activeElement.matches('input,textarea'))renderView();
+    },e=>console.warn('Duell',e));
+    // Ende des Duells kennen (für die Live-Anzeige)
+    if(!GM.c[code])FB.fs.getDoc(cref(code)).then(s=>{if(s.exists())(GM.c[code]||(GM.c[code]={players:null})).c=s.data();}).catch(()=>{});
+  });
+}
+
+/* ---------- Gilden ---------- */
+const gWorth=(g,t)=>(g.cash||0)+holdVal(g.hold||{},t||now());
+function gLog(g,e){g.log=(g.log||[]).concat([Object.assign({t:now()},e)]).slice(-60);}
+function gFin(g){g.worth=r2(gWorth(g));g.n=Object.keys(g.members).length;g.upd=now();return g;}
+const gMember=(g,u)=>g&&g.members&&g.members[u||S.uid];
+// Dividenden der Gildenkasse: gleichmäßig an alle Mitglieder (landet erst als Guthaben in der Gilde und wird automatisch abgeholt)
+function gDivDue(g){
+  const cur=dayOf(now()),from=Math.max((g.divDay||0)+1,cur-400);
+  for(const s in g.hold||{}){const a=ASSETS[IDX[s]];if(!a||!a.div)continue;for(let d=from;d<=cur;d++)if((d+divOff(s))%DIV_EVERY===0)return true;}
+  return false;
+}
+function gPayDiv(g){
+  const cur=dayOf(now());if((g.divDay||0)>=cur)return 0;
+  const from=Math.max((g.divDay||0)+1,cur-400);let tot=0;
+  for(let d=from;d<=cur;d++)for(const s in g.hold||{}){const i=IDX[s],a=ASSETS[i];if(!a||!a.div||(d+divOff(s))%DIV_EVERY!==0)continue;tot+=g.hold[s].qty*closeP(i,d-1)*a.div*DIV_EVERY/YEAR;}
+  g.divDay=cur;tot=fl2(tot);const ids=Object.keys(g.members);if(tot<0.01||!ids.length)return 0;
+  const each=fl2(tot/ids.length);
+  ids.forEach(id=>{const m=g.members[id];m.credit=r2((m.credit||0)+each);m.divs=r2((m.divs||0)+each);});
+  g.cash=r2(g.cash+tot-each*ids.length);g.divSum=r2((g.divSum||0)+tot);
+  gLog(g,{k:'div',amount:tot,each});return tot;
+}
+// Verkaufserlös verteilen: jedes Mitglied bekommt anteilig zurück, was es noch offen hat.
+// Haben alle ihr Geld zurück, bleibt der Rest in der Gildenkasse.
+function gDistribute(g,net){
+  const open={};let tot=0;
+  for(const id in g.members){const m=g.members[id],o=r2(Math.max(0,(m.paid||0)-(m.back||0)));if(o>=0.01){open[id]=o;tot+=o;}}
+  if(tot<0.01)return{paid:0,keep:net,n:0};
+  const f=Math.min(1,net/tot);let paid=0,n=0;
+  for(const id in open){const sh=f>=1?open[id]:fl2(open[id]*f);if(sh<0.01)continue;const m=g.members[id];m.back=r2((m.back||0)+sh);m.credit=r2((m.credit||0)+sh);paid+=sh;n++;}
+  paid=r2(paid);const keep=r2(net-paid);g.cash=r2(g.cash-paid);return{paid,keep,n};
+}
+function newMember(name){return{name,joined:now(),paid:0,back:0,credit:0,divs:0};}
+async function createGuild(name){
+  needOnline();name=String(name).trim().replace(/\s+/g,' ');
+  if(name.length<3||name.length>24)throw khErr('Der Gildenname braucht 3 bis 24 Zeichen.');
+  if(ST.guild)throw khErr('Du bist schon in einer Gilde.');
+  const code=await freeCode();
+  await atomic([gref(code)],(st,[gs],tr)=>{
+    if(gs.exists())throw khErr('Diesen Code gibt es schon – bitte nochmal versuchen.');
+    if(st.guild)throw khErr('Du bist schon in einer Gilde.');
+    const t=now(),g={code,name,leader:S.uid,created:t,cash:0,hold:{},members:{[S.uid]:newMember(st.name)},log:[],divDay:dayOf(t),divSum:0};
+    gLog(g,{k:'new',name:st.name});tr.set(gs.ref,gFin(g));st.guild=code;
+  });
+  closeModal();toast('🏰 Gilde „'+name+'“ gegründet!','ok');go('gilde');
+  setTimeout(()=>shareModal('g',code,name),400);
+}
+async function joinGuild(code){
+  needOnline();code=normCode(code);
+  const name=await atomic([gref(code)],(st,[gs],tr)=>{
+    if(!gs.exists())throw khErr('Diese Gilde gibt es nicht (mehr).');
+    const g=gs.data();if(st.guild===code)return g.name;
+    if(st.guild)throw khErr('Du bist schon in einer anderen Gilde. Verlasse sie zuerst.');
+    if(Object.keys(g.members).length>=GMAX)throw khErr('Die Gilde ist voll ('+GMAX+' Mitglieder).');
+    gPayDiv(g);g.members[S.uid]=newMember(st.name);gLog(g,{k:'join',name:st.name});tr.set(gs.ref,gFin(g));st.guild=code;return g.name;
+  });
+  closeModal();toast('🏰 Willkommen in der Gilde „'+name+'“!','ok');go('gilde');
+}
+async function depositGuild(v){
+  needOnline();v=r2(v);if(!(v>=1))throw khErr('Bitte mindestens 1 € eingeben.');
+  if(v>ST.cash+1e-9)throw khErr('So viel Bargeld hast du nicht (verfügbar: '+fmtE(ST.cash)+').');
+  await atomic([gref(ST.guild||'-')],(st,[gs],tr)=>{
+    const g=gs.exists()&&gs.data(),m=gMember(g);if(!m)throw khErr('Du bist in keiner Gilde.');
+    if(v>st.cash+1e-9)throw khErr('So viel Bargeld hast du nicht.');
+    gPayDiv(g);st.cash-=v;st.tx.push({t:now(),type:'gdep',amount:v,g:g.code});
+    g.cash=r2(g.cash+v);m.paid=r2((m.paid||0)+v);gLog(g,{k:'dep',name:st.name,amount:v});tr.set(gs.ref,gFin(g));
+  });
+  toast('💶 '+fmtE(v)+' in die Gildenkasse eingezahlt','ok');renderView();
+}
+async function claimGuild(){
+  if(GM.claiming||!ST||!ST.guild||S.mode!=='online')return;GM.claiming=true;
+  try{
+    const v=await atomic([gref(ST.guild)],(st,[gs],tr)=>{
+      const g=gs.exists()&&gs.data(),m=gMember(g);if(!m||!((m.credit||0)>=0.01))return 0;
+      const c=r2(m.credit);st.cash+=c;st.tx.push({t:now(),type:'gpay',amount:c,g:g.code});m.credit=0;tr.set(gs.ref,gFin(g));return c;
+    });
+    if(v){toast('💰 Aus der Gildenkasse: +'+fmtE(v)+' für dich','ok',6000);if(['depot','gilde'].includes(S.view))renderView();}
+  }catch(e){console.warn('Gilde abholen',e);}
+  GM.claiming=false;
+}
+async function guildTrade(side,sym,v,all){
+  needOnline();const ref=gref(ST.guild||'-');
+  return FB.fs.runTransaction(FB.db,async tr=>{
+    const gs=await tr.get(ref),g=gs.exists()&&gs.data();
+    if(!g||g.leader!==S.uid)throw khErr('Nur der Gildenanführer darf mit der Gildenkasse handeln.');
+    gPayDiv(g); // fällige Dividenden zuerst, mit dem alten Depot
+    const dp={cash:g.cash,hold:g.hold||{}},r=depotTrade(dp,side,sym,v,all);g.cash=dp.cash;g.hold=dp.hold;
+    if(side==='buy')gLog(g,{k:'buy',sym,amount:r.amt});
+    else{const net=r2(r.amt-FEE),d=gDistribute(g,net);r.dist=d;gLog(g,{k:'sell',sym,amount:net,back:d.paid,keep:d.keep});}
+    tr.set(ref,gFin(g));return r;
+  });
+}
+async function guildDividends(){
+  const g=GM.guild;if(!g||GM.gdiv||!gDivDue(g))return;GM.gdiv=true;
+  try{await FB.fs.runTransaction(FB.db,async tr=>{const ref=gref(g.code),gs=await tr.get(ref),x=gs.exists()&&gs.data();
+    if(!x||!gMember(x)||!gDivDue(x))return;gPayDiv(x);tr.set(ref,gFin(x));});}catch(e){console.warn('Gilden-Dividende',e);}
+  GM.gdiv=false;
+}
+async function leaveGuild(){
+  needOnline();const code=ST.guild;if(!code)return;
+  await atomic([gref(code)],(st,[gs],tr)=>{
+    st.guild=null;if(!gs.exists())return;
+    const g=gs.data(),m=gMember(g);if(!m)return;
+    gPayDiv(g);
+    if((m.credit||0)>=0.01){const c=r2(m.credit);st.cash+=c;st.tx.push({t:now(),type:'gpay',amount:c,g:code});}
+    const open=r2(Math.max(0,(m.paid||0)-(m.back||0)));delete g.members[S.uid];
+    const rest=Object.keys(g.members);if(!rest.length){tr.delete(gs.ref);return;}
+    gLog(g,{k:'leave',name:st.name,amount:open});
+    if(g.leader===S.uid){g.leader=rest.sort((a,b)=>g.members[a].joined-g.members[b].joined)[0];gLog(g,{k:'lead',name:g.members[g.leader].name});}
+    tr.set(gs.ref,gFin(g));
+  });
+  if(S.ui.acct==='g')S.ui.acct='me';closeModal();toast('Du hast die Gilde verlassen.','ok');go('gemeinsam');
+}
+async function passLead(uid){
+  needOnline();const ref=gref(ST.guild||'-');
+  await FB.fs.runTransaction(FB.db,async tr=>{const gs=await tr.get(ref),g=gs.exists()&&gs.data();
+    if(!g||g.leader!==S.uid)throw khErr('Nur der Anführer kann das.');const m=gMember(g,uid);if(!m||uid===S.uid)throw khErr('Bitte ein anderes Mitglied wählen.');
+    g.leader=uid;gLog(g,{k:'lead',name:m.name});tr.set(ref,gFin(g));});
+  if(S.ui.acct==='g')S.ui.acct='me';toast('Neuer Anführer festgelegt.','ok');
+}
+function listenGuild(){
+  const code=ST&&S.mode==='online'&&FB.ok?ST.guild:null;if(GM.gcode===code)return;
+  if(GM.unsubG){try{GM.unsubG();}catch(_){}}GM.unsubG=null;GM.guild=null;GM.gcode=code;if(!code)return;
+  GM.unsubG=FB.fs.onSnapshot(gref(code),sn=>{
+    if(GM.gcode!==code)return;
+    if(!sn.exists()||!gMember(sn.data())){GM.guild=null;
+      if(ST&&ST.guild===code&&!SYNC.busy){ST.guild=null;save();toast('Du bist nicht mehr in dieser Gilde (sie wurde aufgelöst).','err',6000);listenGuild();}
+    }else{GM.guild=sn.data();
+      if(!sn.metadata.hasPendingWrites&&(gMember(GM.guild).credit||0)>=0.01)claimGuild();
+      if(!sn.metadata.hasPendingWrites)guildDividends();}
+    if(['gilde','gemeinsam'].includes(S.view)||(S.view==='aktie'&&S.ui.acct==='g'))if(!document.activeElement.matches('input,textarea'))renderView();
+  },e=>console.warn('Gilde',e));
+}
+function syncShared(){if(!ST||S.mode!=='online'||!FB.ok)return;listenGuild();listenDuels();}
+function stopShared(){
+  if(GM.unsubG){try{GM.unsubG();}catch(_){}}for(const k in GM.unsubD){try{GM.unsubD[k]();}catch(_){}}unwatchContest();
+  Object.assign(GM,{guild:null,gcode:null,unsubG:null,c:{},duelMe:{},unsubD:{},grank:null,grankAt:0});S.ui.acct='me';
+}
+function sharedTick(){if(S.mode!=='online'||!ST)return;if(GM.guild){guildDividends();if((gMember(GM.guild)||{}).credit>=0.01)claimGuild();}}
+async function fetchGRank(){
+  if(GM.grLoading||!FB.ok)return;GM.grLoading=true;
+  try{const r=await FB.fs.getDocs(FB.fs.query(FB.fs.collection(FB.db,'guilds'),FB.fs.orderBy('worth','desc'),FB.fs.limit(20)));GM.grank=r.docs.map(d=>d.data());GM.grErr='';}
+  catch(e){GM.grank=GM.grank||[];GM.grErr=fbErr(e);}
+  GM.grankAt=now();GM.grLoading=false;const el=$('#grank');if(el)el.innerHTML=gRankHtml();
+}
+function gRankHtml(){
+  if(!GM.grank)return'<div class="empty"><span class="spin"></span></div>';
+  if(GM.grErr&&!GM.grank.length)return'<div class="sub" style="color:#fda4af">'+esc(GM.grErr)+'</div>';
+  const t=now(),L=GM.grank.map(g=>Object.assign({},g,{w:gWorth(g,t)})).sort((a,b)=>b.w-a.w);
+  if(!L.length)return'<div class="empty"><div class="e">🏰</div>Noch keine Gilden. Gründe die erste!</div>';
+  return L.map((g,k)=>{const me=ST&&g.code===ST.guild,ld=g.members&&g.members[g.leader];
+    return'<div class="li'+(me?' me':'')+'" style="cursor:default"><div class="medal">'+(k===0?'🥇':k===1?'🥈':k===2?'🥉':(k+1)+'.')+'</div><div class="av" style="background:rgba(167,139,250,.15)">🏰</div><div class="sp"><div class="nm" style="white-space:normal">'+esc(g.name)+(me?'<span class="tag you">Deine</span>':'')+'</div><div class="sub">'+nMit(g.n||0)+(ld?' · Anführer '+esc(ld.name):'')+'</div></div><div class="r num" style="font-weight:800">'+fmtE(g.w,0)+'</div></div>';}).join('');
+}
+
+/* ---------- Konten auf der Anlagen-Seite: eigenes Depot, Gildenkasse, Duell-Depot ---------- */
+function accts(){
+  const L=[{id:'me',l:'Mein Depot'}];if(S.mode!=='online'||!ST)return L;
+  const g=GM.guild;if(g&&g.leader===S.uid)L.push({id:'g',l:'Gildenkasse „'+g.name+'“'});
+  (ST.cts||[]).forEach(c=>{if(c.kind==='duell'&&c.end>now()&&GM.duelMe[c.code])L.push({id:'d:'+c.code,l:'Duell „'+c.name+'“'});});
+  return L;
+}
+function curAcct(){const a=S.ui.acct||'me';if(a!=='me'&&!accts().some(x=>x.id===a))S.ui.acct='me';return S.ui.acct||'me';}
+function acctName(id){const a=accts().find(x=>x.id===id);return a?a.l:'Mein Depot';}
+function acctDepot(id){
+  if(id==='g'&&GM.guild)return{cash:GM.guild.cash||0,hold:GM.guild.hold||{}};
+  if(id&&id.startsWith('d:')&&GM.duelMe[id.slice(2)]){const d=GM.duelMe[id.slice(2)];return{cash:d.cash||0,hold:d.hold||{}};}
+  return{cash:ST.cash,hold:ST.holdings};
+}
+function acctPicker(ac){
+  const L=accts();if(L.length<2)return'';
+  return'<div class="field"><label>Handeln für</label><select class="inp" id="acctSel">'+L.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===ac?' selected':'')+'>'+esc(a.l)+'</option>').join('')+'</select></div>';
+}
+function acctBanner(){
+  const ac=curAcct();if(ac==='me')return'';
+  return'<div class="card" style="margin:14px 0 0;border-color:rgba(167,139,250,.6);background:linear-gradient(90deg,rgba(167,139,250,.18),rgba(15,22,50,.85))"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="sp"><div class="nm">'+(ac==='g'?'🏰 ':'⚔️ ')+'Du handelst für: '+esc(acctName(ac))+'</div><div class="sub">Bargeld dort: '+fmtE(acctDepot(ac).cash)+' · Wähle eine Anlage zum Kaufen oder Verkaufen.</div></div><button class="btn sm" data-act="acctme">Zurück zu meinem Depot</button></div></div>';
+}
+async function acctTrade(side){
+  const ac=curAcct(),s=S.arg,a=ASSETS[IDX[s]],v=parseAmt(($('#amt')||{}).value);
+  if(!(v>0))return toast('Bitte einen Betrag eingeben.','err');
+  const btn=$('[data-act="'+side+'"]');
+  await busyRun(btn||document.createElement('button'),async()=>{
+    if(ac==='g'){const r=await guildTrade(side,s,v,false);
+      toast(side==='buy'?'🏰 Gilde kauft '+fmtQ(r.qty)+' '+a.name+' für '+fmtE(r.amt):'🏰 Gilde verkauft für '+fmtE(r.amt-FEE)+(r.dist&&r.dist.paid?' – '+fmtE(r.dist.paid)+' gehen an '+r.dist.n+(r.dist.n===1?' Mitglied':' Mitglieder')+' zurück':' – alles bleibt in der Kasse'),'ok',7000);}
+    else{const r=await duelTrade(ac.slice(2),side,s,v,false);
+      toast('⚔️ Duell-Depot: '+(side==='buy'?'gekauft für '+fmtE(r.amt):'verkauft für '+fmtE(r.amt-FEE)),'ok');}
+    const i=$('#amt');if(i)i.value='';
+  });
+  setTimeout(()=>{if(S.view==='aktie')renderView();},350);
+}
+
+/* ---------- Einladen ---------- */
+function inviteUrl(k,code){return location.origin+location.pathname+'?'+(k==='g'?'g':'w')+'='+code;}
+function inviteText(k,name,code){return(k==='g'?'Komm in meine Gilde „'+name+'“ bei Kursheld!':'Mach mit bei meinem Kursheld-Wettkampf „'+name+'“!')+' Code: '+code;}
+async function shareInvite(k,code,name){
+  const url=inviteUrl(k,code),text=inviteText(k,name,code);
+  if(navigator.share){try{await navigator.share({title:'Kursheld',text,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(text+'\n'+url);toast('Einladung kopiert – jetzt z. B. in WhatsApp einfügen.','ok',5000);}
+  catch(_){shareModal(k,code,name);}
+}
+function codeBox(code){return'<div class="num" style="font-size:34px;font-weight:800;letter-spacing:.18em;text-align:center;padding:10px;border-radius:16px;background:rgba(7,11,24,.5);border:1px dashed var(--line);user-select:all">'+code+'</div>';}
+function shareModal(k,code,name){
+  modal('<h2>🔗 Freunde einladen</h2><div class="sub" style="margin-bottom:12px">Schick den Link z. B. per WhatsApp. Wer ihn öffnet, kann sofort '+(k==='g'?'deiner Gilde':'beim Wettkampf')+' beitreten. Oder sag ihnen einfach den Code:</div>'+codeBox(code)+
+   '<div class="field mt"><label>Einladungs-Link</label><input class="inp" readonly value="'+esc(inviteUrl(k,code))+'" onfocus="this.select()"></div>'+
+   '<button class="btn pri full" data-act="share" data-k="'+k+'" data-code="'+code+'" data-name="'+esc(name)+'">'+IC.share+' Link teilen</button><button class="btn full mt" data-act="close">Fertig</button>'+
+   '<div class="hint mt">Deine Freunde brauchen ein Online-Konto bei Kursheld. Den Code tippen sie unter „Gemeinsam“ ein.</div>');
+}
+function grabInvite(){
+  try{const q=new URLSearchParams(location.search),w=q.get('w'),g=q.get('g');
+    if(w||g){store.set('kursheld.invite',{k:g?'g':'w',code:normCode(g||w),at:Date.now()});history.replaceState(null,'',location.pathname+location.hash);}}catch(_){}
+}
+function handleInvite(){
+  const iv=store.get('kursheld.invite');if(!iv||!ST)return;store.del('kursheld.invite');if(Date.now()-iv.at>86400e3)return;
+  if(S.mode!=='online')return toast('Einladungen funktionieren nur mit einem Online-Konto.','err',6000);
+  openJoin(iv.code,iv.k);
+}
+async function openJoin(code,hint){
+  code=normCode(code);
+  if(S.mode!=='online'||!FB.ok)return toast('Beitreten geht nur mit einem Online-Konto.','err');
+  if(code.length!==6)return toast('Ein Code hat 6 Zeichen, z. B. K7MX2P.','err');
+  modal('<div class="empty"><span class="spin"></span> Suche „'+code+'“ …</div>');
+  try{
+    for(const k of hint==='g'?['g','w']:['w','g']){
+      const sn=await FB.fs.getDoc(k==='g'?gref(code):cref(code));if(!sn.exists())continue;const d=sn.data();
+      if(k==='w'){
+        const W=WK[d.kind]||WK.liga,mine=ST.cts.some(x=>x.code===code),over=d.end&&now()>d.end;
+        return modal('<h2>'+W.ic+' '+esc(d.name)+'</h2><div class="sub">'+W.l+' · gestartet von '+esc(d.ownerName||'?')+'</div><p class="sub" style="font-size:14px">'+W.d+'</p>'+
+         '<div class="stat" style="margin-bottom:14px"><div class="k">'+(d.end?(over?'Beendet':'Endet in'):'Dauer')+'</div><div class="v">'+(d.end?(over?'schon vorbei':fmtDur(d.end-now())):'ohne Enddatum')+'</div></div>'+
+         (mine||over?'<button class="btn pri full" data-wk="'+code+'">'+(over?'Ergebnis ansehen':'Öffnen')+'</button>':'<button class="btn pri full" data-act="wkjoin" data-code="'+code+'">Mitmachen</button>')+
+         '<button class="btn full mt" data-act="close">Abbrechen</button>');
+      }
+      const ld=d.members&&d.members[d.leader],n=Object.keys(d.members||{}).length;
+      return modal('<h2>🏰 '+esc(d.name)+'</h2><div class="sub">Gilde · '+nMit(n)+(ld?' · Anführer '+esc(ld.name):'')+'</div>'+
+       '<div class="stats" style="grid-template-columns:1fr 1fr;margin:14px 0"><div class="stat"><div class="k">Gildenvermögen</div><div class="v num">'+fmtE(gWorth(d),0)+'</div></div><div class="stat"><div class="k">Plätze frei</div><div class="v">'+Math.max(0,GMAX-n)+'</div></div></div>'+
+       (ST.guild===code?'<button class="btn pri full" data-go="gilde">Öffnen</button>':ST.guild?'<div class="fb bad">Du bist schon in einer anderen Gilde. Verlasse sie zuerst, dann kannst du hier beitreten.</div>':n>=GMAX?'<div class="fb bad">Die Gilde ist leider voll.</div>':'<button class="btn pri full" data-act="gjoin" data-code="'+code+'">Beitreten</button>')+
+       '<button class="btn full mt" data-act="close">Abbrechen</button>'+gHowHtml());
+    }
+    modal('<h2>Nicht gefunden</h2><div class="sub">Zu „'+code+'“ gibt es keinen Wettkampf und keine Gilde. Ist der Code richtig abgetippt?</div><button class="btn full mt" data-act="close">Okay</button>');
+  }catch(e){modal('<h2>Fehler</h2><div class="sub">'+esc(fbErr(e))+'</div><button class="btn full mt" data-act="close">Okay</button>');}
+}
+function wkCreateModal(kind){
+  const W=WK[kind];if(!W)return;S.ui.wkdur=S.ui.wkdur||86400e3;
+  modal('<h2>'+W.ic+' '+W.l+'</h2><div class="sub" style="margin-bottom:12px">'+W.d+'</div>'+
+   '<div class="field"><label>Name des Wettkampfs</label><input class="inp" id="wkname" maxlength="30" placeholder="z. B. Klasse 7b"></div>'+
+   (kind==='liga'?'':'<div class="field"><label>Dauer</label><div class="seg">'+WK_DUR.map(([ms,l])=>'<button class="'+(S.ui.wkdur===ms?'on':'')+'" data-wkdur="'+ms+'">'+l+'</button>').join('')+'</div></div>')+
+   '<button class="btn pri full" data-act="wkcreate" data-kind="'+kind+'">Starten &amp; Freunde einladen</button><button class="btn full mt" data-act="close">Abbrechen</button>');
+  setTimeout(()=>{const i=$('#wkname');if(i)i.focus();},60);
+}
+function gCreateModal(){
+  modal('<h2>🏰 Gilde gründen</h2><div class="sub" style="margin-bottom:12px">Du wirst Anführer und kannst das Geld in der Gildenkasse anlegen.</div>'+
+   '<div class="field"><label>Name der Gilde</label><input class="inp" id="gname" maxlength="24" placeholder="z. B. Die Börsenfüchse"></div>'+
+   '<button class="btn pri full" data-act="gcreate">Gilde gründen</button><button class="btn full mt" data-act="close">Abbrechen</button>'+gHowHtml());
+  setTimeout(()=>{const i=$('#gname');if(i)i.focus();},60);
+}
+function gHowHtml(){
+  return'<details class="acc mt"><summary>💡 So funktioniert eine Gilde</summary><p>Jedes Mitglied kann Geld von seinem Konto in die Gildenkasse einzahlen. Nur der Anführer legt das Geld der Kasse an.</p>'+
+   '<p>💸 Dividenden der Gilde werden gleichmäßig an alle Mitglieder verteilt.</p>'+
+   '<p>💰 Verkauft der Anführer etwas, bekommt jedes Mitglied anteilig sein eingezahltes Geld zurück. Erst wenn alle ihr Geld wiederhaben, bleibt der Rest in der Kasse.</p>'+
+   '<p>⚠️ Wer die Gilde verlässt, verzichtet auf sein noch nicht zurückgezahltes Geld – es gehört dann der Gilde.</p></details>';
+}
+function gLeaveModal(){
+  const g=GM.guild,m=gMember(g)||{},open=Math.max(0,(m.paid||0)-(m.back||0)),n=g?Object.keys(g.members).length:1,lead=g&&g.leader===S.uid;
+  modal('<h2>Gilde verlassen?</h2><div class="sub">'+(open>=0.01?'⚠️ Du hast noch <b>'+fmtE(open)+'</b> offen. Dieses Geld verfällt und bleibt in der Gilde. ':'')+
+   (n<=1?'Du bist das letzte Mitglied – die Gilde wird mit ihrer ganzen Kasse ('+fmtE(gWorth(g||{cash:0}),0)+') aufgelöst.':lead?'Die Anführer-Rolle geht an das Mitglied, das am längsten dabei ist.':'')+'</div>'+
+   '<div class="row mt" style="gap:8px"><button class="btn sp" data-act="close">Abbrechen</button><button class="btn sell sp" data-act="gleave2">Verlassen</button></div>');
+}
+
+/* ---------- Ansichten ---------- */
+function wkStatus(c){if(!c.end)return'Ohne Enddatum';return c.end>now()?'Endet in <span data-l="wkleft:'+c.end+'"></span>':'Beendet';}
+function viewGemeinsam(){
+  const head='<div class="pageh"><h2>Gemeinsam</h2></div>';
+  if(S.mode!=='online')return head+'<div class="card"><div class="empty"><div class="e">🏆</div><b>Wettkämpfe und Gilden gibt es nur mit einem Online-Konto.</b><br>Dieses Konto ist nur auf diesem Gerät gespeichert. Wenn Kursheld online eingerichtet ist (siehe Anleitung), kannst du dich mit Freunden messen und Gilden gründen.</div></div>';
+  const t=now(),my=(ST.cts||[]).slice().sort((a,b)=>((b.end&&b.end<t)?0:1)-((a.end&&a.end<t)?0:1)||b.joined-a.joined);
+  const g=GM.guild,m=gMember(g);
+  return head+'<div class="grid g2"><div class="grid" style="align-content:start">'+
+   '<div class="card hero"><h3 style="position:relative;z-index:1">🔗 Mit Code beitreten</h3><div class="row" style="gap:8px;position:relative;z-index:1"><input class="inp num sp" id="joincode" maxlength="6" placeholder="z. B. K7MX2P" autocomplete="off" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700"><button class="btn pri" data-act="joincode">Los</button></div><div class="hint mt" style="position:relative;z-index:1">Für Wettkämpfe und Gilden. Mit einem Einladungs-Link geht es sogar ohne Code.</div></div>'+
+   '<div class="card"><h3>⚔️ Wettkampf starten</h3><div class="list">'+Object.keys(WK).map(k=>'<div class="li" data-act="wknew" data-kind="'+k+'"><div class="av" style="background:rgba(34,211,238,.12)">'+WK[k].ic+'</div><div class="sp"><div class="nm">'+WK[k].l+'</div><div class="sub" style="white-space:normal">'+WK[k].d+'</div></div><span class="mut">›</span></div>').join('')+'</div></div>'+
+   '<div class="card"><h3>🏁 Deine Wettkämpfe</h3>'+(my.length?'<div class="list">'+my.map(c=>{const W=WK[c.kind]||WK.liga,over=c.end&&c.end<t;
+     return'<div class="li" data-wk="'+c.code+'"'+(over?' style="opacity:.7"':'')+'><div class="av" style="background:rgba(167,139,250,.14)">'+W.ic+'</div><div class="sp"><div class="nm">'+esc(c.name)+'</div><div class="sub">'+W.l+' · '+wkStatus(c)+'</div></div><span class="mut">›</span></div>';}).join('')+'</div>':'<div class="empty"><div class="e">🏁</div>Du machst noch bei keinem Wettkampf mit.<br>Starte einen und lade deine Freunde ein!</div>')+'</div>'+
+   '</div><div class="grid" style="align-content:start">'+
+   '<div class="card"><h3>🏰 Deine Gilde</h3>'+(ST.guild?(g&&m?'<div class="row"><div class="av" style="background:rgba(167,139,250,.15)">🏰</div><div class="sp"><div class="nm">'+esc(g.name)+(g.leader===S.uid?'<span class="tag you">Anführer</span>':'')+'</div><div class="sub">'+nMit(Object.keys(g.members).length)+' · Kasse <span class="num" data-l="gworth"></span></div></div><button class="btn pri sm" data-go="gilde">Öffnen</button></div>'+
+       '<div class="stats mt" style="grid-template-columns:1fr 1fr"><div class="stat"><div class="k">Du hast eingezahlt</div><div class="v num">'+fmtE(m.paid||0)+'</div></div><div class="stat"><div class="k">Noch offen für dich</div><div class="v num">'+fmtE(Math.max(0,(m.paid||0)-(m.back||0)))+'</div></div></div>':'<div class="empty"><span class="spin"></span></div>'):
+     '<div class="sub" style="margin-bottom:12px">Gründe mit Freunden eine Gilde: Ihr zahlt Geld in eine gemeinsame Kasse ein, der Anführer legt es an, und alle bekommen die Dividenden.</div><button class="btn pri full" data-act="gnew">Gilde gründen</button><div class="hint mt">Einer Gilde beitreten: Code oben eingeben oder den Einladungs-Link öffnen.</div>')+'</div>'+
+   '<div class="card"><h3>🏆 Gilden-Rangliste</h3><div class="list" id="grank">'+gRankHtml()+'</div></div>'+
+   '</div></div>';
+}
+function gLogLine(e){
+  const a=e.sym&&ASSETS[IDX[e.sym]],an=a?a.name:e.sym;
+  switch(e.k){
+    case'new':return'🎉 '+esc(e.name)+' hat die Gilde gegründet';
+    case'join':return'✅ '+esc(e.name)+' ist beigetreten';
+    case'leave':return'⚠️ '+esc(e.name)+' hat die Gilde verlassen'+(e.amount>=0.01?' – '+fmtE(e.amount)+' bleiben in der Gilde':'');
+    case'lead':return'🛡️ '+esc(e.name)+' ist jetzt Anführer';
+    case'dep':return'💶 '+esc(e.name)+' zahlt '+fmtE(e.amount)+' ein';
+    case'buy':return'📥 Kauf: '+esc(an)+' für '+fmtE(e.amount);
+    case'sell':return'💰 Verkauf: '+esc(an)+' bringt '+fmtE(e.amount)+(e.back>=0.01?' – '+fmtE(e.back)+' zurück an Mitglieder':'')+(e.keep>=0.01?', '+fmtE(e.keep)+' bleiben in der Kasse':'');
+    case'div':return'💸 Dividende '+fmtE(e.amount)+' – je '+fmtE(e.each)+' pro Mitglied';
+  }
+  return'';
+}
+function viewGilde(){
+  const back='<div class="pageh"><button class="back" data-go="gemeinsam">'+IC.back+'</button>';
+  if(S.mode!=='online'||!ST.guild)return back+'<h2>Gilde</h2></div><div class="card"><div class="empty"><div class="e">🏰</div>Du bist in keiner Gilde.<br><button class="btn pri mt" data-act="gnew">Gilde gründen</button></div></div>';
+  const g=GM.guild;if(!g||!gMember(g))return back+'<h2>Gilde</h2></div><div class="card"><div class="empty"><span class="spin"></span> Lade Gilde …</div></div>';
+  const me=gMember(g),lead=g.leader===S.uid,open=Math.max(0,(me.paid||0)-(me.back||0)),t=now();
+  const ids=Object.keys(g.members).sort((a,b)=>(a===g.leader?-1:b===g.leader?1:0)||(g.members[b].paid||0)-(g.members[a].paid||0));
+  const hold=Object.keys(g.hold||{}).sort((a,b)=>g.hold[b].qty*price(b)-g.hold[a].qty*price(a));
+  const totOpen=ids.reduce((s,id)=>s+Math.max(0,(g.members[id].paid||0)-(g.members[id].back||0)),0);
+  return back+'<div class="av" style="width:44px;height:44px;background:rgba(167,139,250,.15)">🏰</div><div class="sp"><h2>'+esc(g.name)+'</h2><div class="sub">Gilde · '+nMit(ids.length)+' · Code <b>'+g.code+'</b></div></div><button class="btn sm" data-act="share" data-k="g" data-code="'+g.code+'" data-name="'+esc(g.name)+'">'+IC.share+' Einladen</button></div>'+
+   '<div class="grid g2"><div class="grid" style="align-content:start">'+
+    '<div class="card hero"><div class="sub" style="font-weight:600">Gildenvermögen</div><div class="big num" data-l="gworth"></div>'+
+     '<div class="stats mt" style="position:relative;z-index:1"><div class="stat"><div class="k">Bargeld der Kasse</div><div class="v num">'+fmtE(g.cash||0)+'</div></div><div class="stat"><div class="k">Noch an Mitglieder offen</div><div class="v num">'+fmtE(totOpen)+'</div></div><div class="stat"><div class="k">Dividenden gesamt</div><div class="v num">'+fmtE(g.divSum||0)+'</div></div><div class="stat"><div class="k">Anführer</div><div class="v">'+esc((g.members[g.leader]||{}).name||'?')+'</div></div></div>'+
+     (lead?'<div class="row mt" style="gap:8px;flex-wrap:wrap;position:relative;z-index:1"><button class="btn pri sm" data-act="gmarket">Gildengeld anlegen</button></div>':'')+'</div>'+
+    '<div class="card"><h3>Anlagen der Gilde</h3>'+(hold.length?'<div class="list">'+hold.map(s=>{const a=ASSETS[IDX[s]],h=g.hold[s];if(!a)return'';
+      return'<div class="li" data-gasset="'+s+'">'+logo(a)+'<div class="sp"><div class="nm">'+esc(a.name)+'</div><div class="sub">'+fmtQ(h.qty)+' Stück · <span data-l="chg:'+s+'"></span> heute</div></div><div class="r"><div class="num" style="font-weight:700" data-l="gval:'+s+'"></div><div data-l="gpl:'+s+'"></div></div></div>';}).join('')+'</div>':
+      '<div class="empty"><div class="e">🌱</div>Die Gilde hat noch nichts angelegt.'+(lead?'<br>Als Anführer tippst du auf <b>Gildengeld anlegen</b>.':'<br>Das macht der Anführer.')+'</div>')+'</div>'+
+    '<div class="card"><h3>📒 Kassenbuch</h3>'+((g.log||[]).length?'<div class="legend">'+(g.log||[]).slice(-25).reverse().map(e=>'<div class="row" style="align-items:flex-start"><span class="sp">'+gLogLine(e)+'</span><span class="sub" style="white-space:nowrap">'+agoShort(t-e.t)+'</span></div>').join('')+'</div>':'<div class="sub">Noch nichts passiert.</div>')+'</div>'+
+   '</div><div class="grid" style="align-content:start">'+
+    '<div class="card"><h3>💶 In die Gildenkasse einzahlen</h3><div class="stats" style="grid-template-columns:1fr 1fr;margin-bottom:12px"><div class="stat"><div class="k">Du hast eingezahlt</div><div class="v num">'+fmtE(me.paid||0)+'</div></div><div class="stat"><div class="k">Noch offen für dich</div><div class="v num">'+fmtE(open)+'</div></div><div class="stat"><div class="k">Schon zurückbekommen</div><div class="v num">'+fmtE(me.back||0)+'</div></div><div class="stat"><div class="k">Deine Dividenden</div><div class="v num">'+fmtE(me.divs||0)+'</div></div></div>'+
+     '<div class="field"><label>Betrag (dein Bargeld: '+fmtE(ST.cash)+')</label><input class="inp lg num" id="gdepAmt" inputmode="decimal" placeholder="0,00 €" autocomplete="off"></div>'+
+     '<div class="qk">'+[100,500,1000].map(v=>'<button class="btn sm" data-gamt="'+v+'">'+fmtE(v,0)+'</button>').join('')+'<button class="btn sm" data-gamt="max">Alles</button></div>'+
+     '<button class="btn buy full" data-act="gdep">Einzahlen</button><div class="hint mt">Das Geld gehört dann der Gilde und zählt nicht mehr zu deinem Vermögen in der Rangliste. Du bekommst es zurück, wenn der Anführer Anlagen verkauft.</div></div>'+
+    '<div class="card"><h3>👥 Mitglieder</h3><div class="list">'+ids.map(id=>{const x=g.members[id],o=Math.max(0,(x.paid||0)-(x.back||0));
+      return'<div class="li'+(id===S.uid?' me':'')+'" style="cursor:default"><div class="av" style="background:'+nameColor(x.name)+';color:#06102a;font-weight:800;font-size:16px">'+esc(String(x.name).slice(0,1).toUpperCase())+'</div><div class="sp"><div class="nm" style="white-space:normal">'+esc(x.name)+(id===g.leader?'<span class="tag" style="background:rgba(251,191,36,.18);color:#fde68a">Anführer</span>':'')+(id===S.uid?'<span class="tag you">Du</span>':'')+'</div><div class="sub">eingezahlt '+fmtE(x.paid||0,0)+' · zurück '+fmtE(x.back||0,0)+'</div></div><div class="r"><div class="num" style="font-weight:700">'+fmtE(o,0)+'</div><div class="sub">offen</div></div></div>';}).join('')+'</div>'+
+     (lead&&ids.length>1?'<div class="field mt"><label>Anführer-Rolle übergeben an</label><div class="row" style="gap:8px"><select class="inp sp" id="gleadSel">'+ids.filter(id=>id!==S.uid).map(id=>'<option value="'+id+'">'+esc(g.members[id].name)+'</option>').join('')+'</select><button class="btn sm" data-act="glead">Übergeben</button></div></div>':'')+'</div>'+
+    '<div class="card">'+gHowHtml()+'<button class="btn sell full mt" data-act="gleave">Gilde verlassen</button></div>'+
+   '</div></div>';
+}
+function viewWk(){
+  const code=S.arg,C=GM.c[code],mine=(ST.cts||[]).find(x=>x.code===code),back='<div class="pageh"><button class="back" data-go="gemeinsam">'+IC.back+'</button>';
+  if(S.mode!=='online')return viewGemeinsam();
+  if(C&&C.missing)return back+'<h2>Wettkampf</h2></div><div class="card"><div class="empty">Diesen Wettkampf gibt es nicht (mehr).'+(mine?'<br><button class="btn mt" data-act="wkleave2" data-code="'+code+'">Aus meiner Liste entfernen</button>':'')+'</div></div>';
+  if(!C||!C.c)return back+'<h2>Wettkampf</h2></div><div class="card"><div class="empty"><span class="spin"></span> Lade …</div></div>';
+  const c=C.c,W=WK[c.kind]||WK.liga,t=now(),over=c.end&&t>c.end,L=wkEntries(code)||[],win=over&&L[0];
+  const dd=c.kind==='duell'&&mine&&GM.duelMe[code],hold=dd?Object.keys(dd.hold||{}):[];
+  return back+'<div class="av" style="width:44px;height:44px;background:rgba(34,211,238,.12)">'+W.ic+'</div><div class="sp"><h2>'+esc(c.name)+'</h2><div class="sub">'+W.l+' · von '+esc(c.ownerName||'?')+'</div></div>'+(over?'':'<button class="btn sm" data-act="share" data-k="w" data-code="'+code+'" data-name="'+esc(c.name)+'">'+IC.share+' Einladen</button>')+'</div>'+
+   '<div class="grid g2"><div class="grid" style="align-content:start">'+
+    (win?'<div class="card hero" style="text-align:center"><div style="font-size:54px;line-height:1">🏆</div><div class="big">'+esc(win.name)+'</div><div class="sub" style="position:relative;z-index:1">gewinnt mit '+(c.kind==='rennen'?fmtP(win.score):fmtE(win.w,0))+(win.id===S.uid?' – Glückwunsch!':'')+'</div></div>':
+     '<div class="card hero"><div class="row" style="position:relative;z-index:1;flex-wrap:wrap"><div class="sp"><div class="sub" style="font-weight:600">'+(c.end?'Zeit übrig':'Freundes-Liga')+'</div><div class="big num">'+(c.end?'<span data-l="wkleft:'+c.end+'"></span>':'∞')+'</div><div class="sub">'+L.length+' dabei · Code <b>'+code+'</b></div></div>'+(mine?'':'<button class="btn pri" data-act="wkjoin" data-code="'+code+'">Mitmachen</button>')+'</div></div>')+
+    (dd?'<div class="card"><div class="row"><h3 class="sp mb0">⚔️ Dein Duell-Depot</h3><div class="num" style="font-weight:800;font-size:20px" data-l="dworth:'+code+'"></div></div><div class="sub" style="margin:4px 0 10px">Bargeld: '+fmtE(dd.cash||0)+' · '+(dd.n||0)+((dd.n||0)===1?' Order':' Orders')+'</div>'+
+      (hold.length?'<div class="list">'+hold.map(s=>{const a=ASSETS[IDX[s]],h=dd.hold[s];if(!a)return'';return'<div class="li" data-dasset="'+s+'" data-dcode="'+code+'">'+logo(a)+'<div class="sp"><div class="nm">'+esc(a.name)+'</div><div class="sub">'+fmtQ(h.qty)+' Stück · <span data-l="chg:'+s+'"></span> heute</div></div><div class="r num" style="font-weight:700" data-l="dval:'+code+':'+s+'"></div></div>';}).join('')+'</div>':'<div class="sub">Noch nichts gekauft.</div>')+
+      (over?'':'<button class="btn pri full mt" data-act="dmarket" data-code="'+code+'">Im Markt handeln</button>')+'</div>':'')+
+    '<div class="card"><h3>So läuft es</h3><div class="sub" style="font-size:14px">'+W.d+(c.kind==='duell'?' Jede Order kostet 1 € Gebühr. Im Duell gibt es keine Dividenden und kein Tagesgeld.':'')+(c.kind==='rennen'?' Gewertet wird ab dem Moment, in dem du beitrittst.':'')+'</div></div>'+
+   '</div><div class="grid" style="align-content:start">'+
+    '<div class="card"><h3>🏆 Wertung</h3><div class="list" id="wklist">'+wkListHtml(code)+'</div></div>'+
+    (mine?'<button class="btn full" data-act="wkleave" data-code="'+code+'">'+(over?'Aus meiner Liste entfernen':'Wettkampf verlassen')+'</button>':'')+
+   '</div></div>';
+}
 
 /* ================================================================ Kurs-Wecker & Benachrichtigungen */
 const MAX_ALERTS=30;
@@ -1604,7 +2160,7 @@ function renderWelcome(){
   }
   $('#app').innerHTML='<div class="welcome"><div class="wbox"><div class="mk">'+IC.logo+'</div><h1><span class="grad">Kursheld</span></h1><div class="mut">Der Börsen-Simulator mit Spielgeld. Lerne, wie Geldanlage funktioniert – ganz ohne Risiko.</div>'+feats+'<div class="card">'+form+'</div></div></div>';
 }
-function startGame(){renderShell();routeFromHash();setNav();renderView();payDividends();setTimeout(()=>checkEvents(true),600);}
+function startGame(){renderShell();routeFromHash();setNav();renderView();payDividends();syncShared();setTimeout(()=>checkEvents(true),600);setTimeout(handleInvite,900);}
 function createLocal(){
   const n=($('#wname').value||'').trim();
   if(!unameOk(n)){WELCOME.err='Der Name braucht 3–16 Zeichen (Buchstaben, Zahlen, _ oder -).';return renderWelcome();}
@@ -1624,13 +2180,18 @@ async function onlineAuth(reg){
 /* ================================================================ Ereignisse */
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){if(g.dataset.go!=='abfrage')Q=S.view==='abfrage'&&g.dataset.go==='vokabeln'?null:Q;closeModal();return go(g.dataset.go);}
-  const as=e.target.closest('[data-asset]');if(as){S.ui.trade='buy';return go('aktie',as.dataset.asset);}
+  const gas=e.target.closest('[data-gasset]');if(gas){S.ui.trade='buy';if(GM.guild&&GM.guild.leader===S.uid)S.ui.acct='g';return go('aktie',gas.dataset.gasset);}
+  const das=e.target.closest('[data-dasset]');if(das){S.ui.trade='buy';S.ui.acct='d:'+das.dataset.dcode;return go('aktie',das.dataset.dasset);}
+  const wkl=e.target.closest('[data-wk]');if(wkl){closeModal();return go('wk',wkl.dataset.wk);}
+  const wd=e.target.closest('[data-wkdur]');if(wd){S.ui.wkdur=+wd.dataset.wkdur;$$('[data-wkdur]').forEach(b=>b.classList.toggle('on',b===wd));return;}
+  const gq=e.target.closest('[data-gamt]');if(gq){const i=$('#gdepAmt');if(i)i.value=fmtN(gq.dataset.gamt==='max'?Math.floor(ST.cash*100)/100:+gq.dataset.gamt,2);return;}
+  const as=e.target.closest('[data-asset]');if(as){S.ui.trade='buy';if(S.view==='depot')S.ui.acct='me';return go('aktie',as.dataset.asset);}
   const f=e.target.closest('[data-filter]');if(f){S.ui.filter=f.dataset.filter;return renderView();}
   const r=e.target.closest('[data-range]');if(r){S.ui.range=r.dataset.range;return renderView();}
   const wr=e.target.closest('[data-wrange]');if(wr){S.ui.wrange=wr.dataset.wrange;return renderView();}
   const tr=e.target.closest('[data-trade]');if(tr){S.ui.trade=tr.dataset.trade;return renderView();}
-  const am=e.target.closest('[data-amt]');if(am){const i=$('#amt'),v=am.dataset.amt,h=ST.holdings[S.arg],p=price(S.arg);
-    let x=v==='max'?Math.max(0,ST.cash-FEE):v==='all'?(h?h.qty*p:0):v==='half'?(h?h.qty*p/2:0):+v;x=Math.floor(x*100)/100;
+  const am=e.target.closest('[data-amt]');if(am){const i=$('#amt'),v=am.dataset.amt,dp=acctDepot(curAcct()),h=dp.hold[S.arg],p=price(S.arg);
+    let x=v==='max'?Math.max(0,dp.cash-FEE):v==='all'?(h?h.qty*p:0):v==='half'?(h?h.qty*p/2:0):+v;x=Math.floor(x*100)/100;
     i.value=fmtN(x,2);tradeHint();return;}
   const ad=e.target.closest('[data-adir]');if(ad){S.ui.adir=ad.dataset.adir;$$('[data-adir]').forEach(b=>b.classList.toggle('on',b===ad));return;}
   const ap=e.target.closest('[data-apct]');if(ap){const symEl=$('#afSym');if(!symEl)return;const pc=+ap.dataset.apct,cur=price(symEl.value);S.ui.adir=pc>0?'above':'below';$$('[data-adir]').forEach(b=>b.classList.toggle('on',b.dataset.adir===S.ui.adir));const v=cur*(1+pc/100);$('#afPrice').value=fmtN(v,v>=1?2:4);return;}
@@ -1676,10 +2237,27 @@ document.addEventListener('click',e=>{
     case'logout':
       if(SYNC.unsub){try{SYNC.unsub();}catch(_){}SYNC.unsub=null;}
       if(S.mode==='online'&&FB.ok){saveRemote().finally(()=>{SYNC.rev=0;SYNC.dirty=false;FB.au.signOut(FB.auth);});}
-      ST=null;S.uid=null;store.del(LC);Q=null;WELCOME={tab:'login',err:'',busy:false};closeModal();return renderWelcome();
+      stopShared();ST=null;S.uid=null;store.del(LC);Q=null;WELCOME={tab:'login',err:'',busy:false};closeModal();return renderWelcome();
     case'reset':modal('<h2>Spielstand löschen?</h2><div class="sub">Dein Konto „'+esc(ST.name)+'“ mit allen Anlagen und Vokabeln wird von diesem Gerät gelöscht.</div><div class="row mt" style="gap:8px"><button class="btn sp" data-act="close">Abbrechen</button><button class="btn sell sp" data-act="reset2">Endgültig löschen</button></div>');return;
     case'reset2':{const P=localProfiles();delete P[S.uid];store.set(LP,P);store.del(LC);ST=null;S.uid=null;closeModal();WELCOME={tab:'new',err:'',busy:false};return renderWelcome();}
     case'createlocal':return createLocal();
+    case'joincode':return openJoin(($('#joincode')||{}).value);
+    case'wknew':return wkCreateModal(a.dataset.kind);
+    case'wkcreate':return busyRun(a,()=>createContest(a.dataset.kind,($('#wkname')||{}).value||'',S.ui.wkdur||86400e3));
+    case'wkjoin':return busyRun(a,()=>joinContest(a.dataset.code));
+    case'wkleave':return wkLeaveModal(a.dataset.code);
+    case'wkleave2':return busyRun(a,()=>leaveContest(a.dataset.code));
+    case'share':return shareInvite(a.dataset.k,a.dataset.code,a.dataset.name);
+    case'gnew':return gCreateModal();
+    case'gcreate':return busyRun(a,()=>createGuild(($('#gname')||{}).value||''));
+    case'gjoin':return busyRun(a,()=>joinGuild(a.dataset.code));
+    case'gdep':return busyRun(a,()=>depositGuild(parseAmt(($('#gdepAmt')||{}).value)));
+    case'gleave':return gLeaveModal();
+    case'gleave2':return busyRun(a,()=>leaveGuild());
+    case'glead':return busyRun(a,()=>passLead(($('#gleadSel')||{}).value));
+    case'gmarket':S.ui.acct='g';return go('markt');
+    case'dmarket':S.ui.acct='d:'+a.dataset.code;return go('markt');
+    case'acctme':S.ui.acct='me';return renderView();
     case'register':return onlineAuth(true);
     case'login':return onlineAuth(false);
   }
@@ -1690,15 +2268,17 @@ document.addEventListener('keydown',e=>{
   if(id==='qin'){e.preventDefault();answerQ(false);}
   else if(id==='msearch'){e.preventDefault();const f=$$('#mlist .li[data-q]').filter(x=>!x.hidden).sort((x,y)=>(+x.style.order||0)-(+y.style.order||0))[0];if(f){S.ui.trade='buy';go('aktie',f.dataset.asset);}}
   else if(id==='amt'){e.preventDefault();S.ui.trade==='buy'?doBuy():doSell(false);}
+  else if(id==='joincode'){e.preventDefault();openJoin(e.target.value);}
+  else if(id==='gdepAmt'){e.preventDefault();const b=$('[data-act="gdep"]');if(b)b.click();}
   else if(id==='wname'||id==='wpw'){e.preventDefault();const b=$('[data-act="createlocal"],[data-act="register"],[data-act="login"]');if(b)b.click();}
 });
-document.addEventListener('change',e=>{if(e.target.id==='photo'||e.target.id==='photo2'){const f=e.target.files&&e.target.files[0];e.target.value='';handlePhoto(f);}});
+document.addEventListener('change',e=>{if(e.target.id==='acctSel'){S.ui.acct=e.target.value;S.ui.trade='buy';return renderView();}if(e.target.id==='photo'||e.target.id==='photo2'){const f=e.target.files&&e.target.files[0];e.target.value='';handlePhoto(f);}});
 window.addEventListener('hashchange',()=>{if(!ST)return;const prev=S.view+':'+S.arg;routeFromHash();if(S.view+':'+S.arg!==prev){setNav();renderView();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.mode==='online'&&ST)saveRemote();if(!document.hidden){document.title='Kursheld – Börsen-Simulator';if(ST){checkEvents(false);payDividends();checkAlerts();checkOrders();}checkUpdate(false);}});
 
 
 /* ================================================================ Updates (ohne Neuinstallation) */
-const VERSION='2026-11-29.5';
+const VERSION='2026-12-04.1';
 let updAsked=false;
 async function remoteVersion(){
   try{const r=await fetch('index.html',{cache:'no-store'});if(!r.ok)return null;const tx=await r.text();const m=tx.match(/const VERSION='([^']+)'/);return m?m[1]:null;}catch(_){return null;}
@@ -1724,7 +2304,6 @@ async function doUpdate(){
 setTimeout(()=>checkUpdate(false),4000);
 setInterval(()=>checkUpdate(false),10*60*1000);
 
-/* ================================================================ Eigene Icons statt Emojis (überall gleich, egal welches Gerät) */
 /* ================================================================ Eigene Icons statt Emojis (detailliert, überall gleich) */
 const LG=(id,a,b,x2,y2)=>'<linearGradient id="'+id+'" x1="0" y1="0" x2="'+(x2==null?0:x2)+'" y2="'+(y2==null?1:y2)+'"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>';
 const RG=(id,a,b,cx,cy)=>'<radialGradient id="'+id+'" cx="'+(cx||.35)+'" cy="'+(cy||.3)+'" r=".75"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></radialGradient>';
@@ -1775,6 +2354,10 @@ const EMO_SVG={
  '🆕':SV(LG('a','#67e8f9','#6366f1',1,0),'<rect x="1.5" y="7" width="29" height="18" rx="5" fill="url(#a)" stroke="#4338ca" stroke-width=".8"/><path d="M4 11c0-1.5 1-2.5 2.5-2.5h18" stroke="#fff" stroke-width="1.2" opacity=".5" stroke-linecap="round" fill="none"/><text x="16" y="20.3" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff" font-family="Arial,Helvetica,sans-serif" letter-spacing=".5">NEU</text>'),
  '📜':SV(LG('a','#fef3c7','#fcd34d')+LG('b','#fde68a','#d97706'),'<path d="M8 4h17a3 3 0 0 1 3 3v1.5h-5V25a3.5 3.5 0 0 1-3.5 3.5H7.5A3.5 3.5 0 0 1 4 25v-2h15V8a4 4 0 0 0-4-4z" fill="url(#a)" stroke="#b45309" stroke-width=".8"/><path d="M8 4a3.5 3.5 0 0 0-3.5 3.5V23" stroke="#b45309" stroke-width=".8" fill="none"/><path d="M23 4a3 3 0 0 1 3 3v1.5h-6V7a3 3 0 0 1 3-3z" fill="url(#b)"/><path d="M8.5 10h8M8.5 13.5h8M8.5 17h6" stroke="#92400e" stroke-width="1.2" stroke-linecap="round"/><circle cx="16" cy="24" r="2.5" fill="#dc2626"/>'),
  '⚡':SV(LG('a','#fef08a','#f59e0b'),'<path d="M18.5 2.5L6.5 18h8l-2 11.5L25.5 13h-8.5z" fill="url(#a)" stroke="#b45309" stroke-width=".9" stroke-linejoin="round"/><path d="M17 5.5l-8 10.5" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>'),
+ '⚔':SV(LG('b','#f8fafc','#94a3b8')+LG('h','#fde68a','#d97706'),'<path d="M28.5 3.5L25 4.2 10.8 18.4 12.6 20.2 27.8 7z" fill="url(#b)" stroke="#475569" stroke-width=".7"/><path d="M3.5 3.5L7 4.2 21.2 18.4 19.4 20.2 4.2 7z" fill="url(#b)" stroke="#475569" stroke-width=".7"/><path d="M5 4.8L20 19.6" stroke="#fff" stroke-width=".7" opacity=".7"/><path d="M15.2 21.8L9.2 15.8M16.8 21.8L22.8 15.8" stroke="url(#h)" stroke-width="2.4" stroke-linecap="round"/><path d="M11 20.6l-4.2 4.2M21 20.6l4.2 4.2" stroke="#92400e" stroke-width="2.6" stroke-linecap="round"/><circle cx="5.7" cy="25.9" r="1.9" fill="url(#h)" stroke="#92400e" stroke-width=".6"/><circle cx="26.3" cy="25.9" r="1.9" fill="url(#h)" stroke="#92400e" stroke-width=".6"/>'),
+ '🏰':SV(LG('w','#f1f5f9','#94a3b8')+LG('r','#f87171','#b91c1c')+LG('d','#92400e','#451a03'),'<path d="M16 7.5V2.5" stroke="#475569" stroke-width="1.2"/><path d="M16 2.5l5 1.7-5 1.7z" fill="url(#r)"/><rect x="2.5" y="12" width="7.5" height="16.5" fill="url(#w)" stroke="#475569" stroke-width=".7"/><rect x="22" y="12" width="7.5" height="16.5" fill="url(#w)" stroke="#475569" stroke-width=".7"/><rect x="9" y="17" width="14" height="11.5" fill="url(#w)" stroke="#475569" stroke-width=".7"/><rect x="12" y="9" width="8" height="19.5" fill="url(#w)" stroke="#475569" stroke-width=".7"/><path d="M2.5 12v-2.4h2v1.4h1.8V9.6h2v1.4H10V12M22 12V9.6h2v1.4h1.8V9.6h2v1.4h1.7V12M12 9V6.6h2v1.4h1.9V6.6h2v1.4H20V9" fill="url(#w)" stroke="#475569" stroke-width=".7"/><path d="M13.6 28.5v-4.2a2.4 2.4 0 0 1 4.8 0v4.2z" fill="url(#d)"/><rect x="15" y="12.5" width="2" height="3" rx="1" fill="#1e293b"/><rect x="5.3" y="15" width="2" height="3" rx="1" fill="#1e293b"/><rect x="24.8" y="15" width="2" height="3" rx="1" fill="#1e293b"/><path d="M4 13.5v13" stroke="#fff" stroke-width=".8" opacity=".6"/>'),
+ '🔗':SV(LG('a','#a5b4fc','#4f46e5')+LG('b','#67e8f9','#0891b2'),'<rect x="2.5" y="16.5" width="17" height="9" rx="4.5" fill="none" stroke="url(#a)" stroke-width="3.4" transform="rotate(-45 11 21)"/><rect x="12.5" y="6.5" width="17" height="9" rx="4.5" fill="none" stroke="url(#b)" stroke-width="3.4" transform="rotate(-45 21 11)"/>'),
+ '👥':SV(LG('a','#93c5fd','#2563eb')+LG('b','#c4b5fd','#7c3aed'),'<circle cx="21" cy="10" r="4.5" fill="url(#b)"/><path d="M13.5 26c0-5 3.3-8.5 7.5-8.5s7.5 3.5 7.5 8.5z" fill="url(#b)"/><circle cx="12" cy="12" r="5" fill="url(#a)" stroke="#1e3a8a" stroke-width=".7"/><path d="M3 28.5c0-5.5 4-9.5 9-9.5s9 4 9 9.5z" fill="url(#a)" stroke="#1e3a8a" stroke-width=".7"/><ellipse cx="10.3" cy="10.3" rx="1.8" ry="1.1" fill="#fff" opacity=".5" transform="rotate(-30 10.3 10.3)"/>'),
  '🌍':SV(RG('o','#7dd3fc','#1d4ed8',.35,.3)+LG('l','#86efac','#15803d'),'<circle cx="16" cy="16" r="13" fill="url(#o)" stroke="#1e3a8a" stroke-width=".8"/><path d="M8 8.5c2 .5 3.5 2 3 4s-3 2.5-2.5 5 2.5 2.5 2 5-2 3.5-3 3.2C4.8 23 3 19.6 3 16c0-3 1-5.6 2.8-7.7z" fill="url(#l)"/><path d="M17 4c2 1 2 3 4 3.5s3 2.5 2 4-3.5 1-4 3 1.5 3 3.5 3.5 2.5 2.5 1.5 4.5c-1 1.5-2 2.5-3.5 3.5 4.5-1 9-5.5 9-12 0-5-3-9.5-8.5-10.5z" fill="url(#l)"/><ellipse cx="11" cy="9" rx="3.5" ry="1.8" fill="#fff" opacity=".35" transform="rotate(-30 11 9)"/>')
 };
 const EMO_INL={
@@ -1815,6 +2398,7 @@ emojify(document.body);
 
 /* ================================================================ Start */
 async function boot(){
+  grabInvite();
   if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(_){}}
   ensure(dayOf(now()));
   $('#app').innerHTML='<div class="welcome"><span class="spin"></span></div>';
@@ -1832,7 +2416,7 @@ async function boot(){
     else renderWelcome();
   }
 }
-window.__kh={S,EMO,eventsOn,boomOff,logoSvg,replay,mergeStates,fixState,get ST(){return ST;},priceAt,worth,worthHistory,parsePairs,check,ASSETS,dayOf,closeP};
+window.__kh={S,GM,FB,guildTrade,depositGuild,duelTrade,wkEntries,gDistribute,gPayDiv,flowsSince,EMO,eventsOn,boomOff,logoSvg,replay,mergeStates,fixState,get ST(){return ST;},priceAt,worth,worthHistory,parsePairs,check,ASSETS,dayOf,closeP};
 boot();
 })();
 </script>
