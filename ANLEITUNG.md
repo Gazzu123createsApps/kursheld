@@ -140,6 +140,8 @@ Unter **Gemeinsam → Gilde gründen** wird man Anführer einer Gilde (höchsten
 - Ausgezahltes Geld landet automatisch beim Bargeld des Mitglieds, sobald es die App öffnet.
 - **Verlassen:** Wer geht, verzichtet auf sein noch offenes Geld. Geht der Anführer, wird das Mitglied Anführer, das am längsten dabei ist. Der Anführer kann die Rolle auch vorher übergeben. Geht das letzte Mitglied, wird die Gilde aufgelöst.
 - **Gildenmodus:** Unter *Gemeinsam* öffnest du mit **Gildenmodus** die Gilde. Dann sieht die App orange-grau aus, unten stehen *Gildendepot*, *Markt* und *Gilde*, und oben bringt dich **← Zurück zum eigenen Depot** zurück. Im Gildenmodus siehst du nur das Depot der Gilde (im Markt zeigt „Im Depot“ nur Gildenanlagen); Wecker und Limit-Orders gibt es dort nicht. Dein eigenes Depot ist komplett getrennt. Kaufen und Verkaufen darf nur der Anführer, die anderen sehen zu und können einzahlen.
+- **Chat:** Auf der Gilden-Seite und auf der Seite jedes Wettkampfs, bei dem du mitmachst, gibt es einen Chat. Nur Mitglieder bzw. Teilnehmer können lesen und schreiben (höchstens 300 Zeichen pro Nachricht, die letzten 60 werden angezeigt). Wer aus der Gilde entfernt wird oder den Wettkampf verlässt, hat keinen Zugriff mehr.
+- **Orders für die Gilde:** Der Anführer kann im Gildenmodus auf der Seite einer Anlage eine Limit-Order für die Gildenkasse anlegen (Günstig kaufen, Gewinn mitnehmen, Verlust begrenzen). Die Order wird auf dem Gerät des Anführers ausgeführt, sobald der Kurs erreicht ist und die App geöffnet ist. Alle Mitglieder sehen die Orders (Anlagen-Seite und Gilden-Seite), nur der Anführer legt sie an und löscht sie. Der Erlös bleibt in der Kasse.
 - **Nur Bewerbung (Anführer):** Auf der Gilden-Seite unter *Wer darf beitreten?* kannst du „Nur Bewerbung“ einstellen. Dann kann niemand mehr einfach beitreten, sondern bewirbt sich über den Link/Code und du nimmst die Bewerbung an oder lehnst sie ab.
 - **Mitglieder entfernen (Anführer):** Mit dem ✕ neben einem Mitglied wirfst du es raus. Es bekommt sein offenes Geld zurück, soweit Bargeld in der Kasse ist. Wer entfernt wurde, kann nicht frei wieder beitreten, sondern muss sich bewerben.
 - Die **Gilden-Rangliste** unter *Gemeinsam* zeigt die 20 reichsten Gilden.
@@ -147,3 +149,7 @@ Unter **Gemeinsam → Gilde gründen** wird man Anführer einer Gilde (höchsten
 **Wichtig nach dem Update:** Die neuen Regeln aus `firestore.rules` müssen in Firebase veröffentlicht werden (Firestore Database → Regeln → alles ersetzen → Veröffentlichen). Sonst erscheint beim Gründen oder Beitreten „Keine Berechtigung“.
 
 **Wichtig für dieses Update:** Die `firestore.rules` haben sich geändert. Neu in Firebase unter Firestore Database → Regeln einfügen und *Veröffentlichen*.
+
+**Wichtig für dieses Update:** `firestore.rules` hat sich wieder geändert (Feld `orders` ist nur für den Anführer). Neu in Firebase unter Firestore Database → Regeln einfügen und *Veröffentlichen*.
+
+**Wichtig für dieses Update:** `firestore.rules` hat sich wieder geändert (Chat-Regeln). Neu in Firebase unter Firestore Database → Regeln einfügen und *Veröffentlichen*.
