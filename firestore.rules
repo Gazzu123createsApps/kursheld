@@ -46,7 +46,9 @@ service cloud.firestore {
       }
     }
 
-    // Gilden: gemeinsame Kasse. Nur Mitglieder dürfen sie ändern, nur der Anführer darf anlegen (Feld "hold").
+    // Gilden: gemeinsame Kasse. Nur Mitglieder dürfen sie ändern, nur der Anführer darf anlegen (Feld "hold"),
+    // Mitglieder entfernen und einstellen, ob man frei beitreten darf (Felder "open", "kicked").
+    function guildLeader(code) { return get(/databases/$(database)/documents/guilds/$(code)).data.leader; }
     match /guilds/{code} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.leader == request.auth.uid
@@ -57,20 +59,40 @@ service cloud.firestore {
         && request.resource.data.members.size() <= 30
         && request.resource.data.leader in request.resource.data.members
         && (
-          // Mitglied (auch der Anführer) ändert die Gilde
-          (request.auth.uid in resource.data.members
-            && (request.auth.uid == resource.data.leader
-                || (request.resource.data.leader == resource.data.leader
-                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hold', 'name']))))
-          // oder jemand tritt neu bei
+          // Der Anführer darf alles ändern (anlegen, Mitglieder entfernen, Einstellungen, Bewerber aufnehmen, Rolle übergeben)
+          (request.auth.uid == resource.data.leader)
+          // Ein Mitglied darf einzahlen, Dividenden verbuchen und sich selbst austragen – aber niemand anderen entfernen
+          || (request.auth.uid in resource.data.members
+            && request.resource.data.leader == resource.data.leader
+            && request.resource.data.members.keys().hasAll(resource.data.members.keys().removeAll([request.auth.uid]))
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hold', 'name', 'open', 'kicked']))
+          // Beitreten ohne Bewerbung: nur wenn die Gilde offen ist und man nicht entfernt wurde
           || (!(request.auth.uid in resource.data.members)
             && request.auth.uid in request.resource.data.members
             && request.resource.data.members.size() == resource.data.members.size() + 1
             && request.resource.data.leader == resource.data.leader
-            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hold', 'name']))
+            && resource.data.get('open', true) == true
+            && !(request.auth.uid in resource.data.get('kicked', {}))
+            && request.resource.data.members.keys().hasAll(resource.data.members.keys())
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hold', 'name', 'open', 'kicked']))
         );
       // Das letzte Mitglied löst die Gilde beim Verlassen auf.
       allow delete: if signedIn() && request.auth.uid in resource.data.members && resource.data.members.size() == 1;
+
+      // Bewerbungen: der Bewerber legt seine eigene an, der Anführer entscheidet.
+      match /apps/{uid} {
+        allow read, delete: if signedIn() && (request.auth.uid == uid || guildLeader(code) == request.auth.uid);
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.name is string && request.resource.data.name.size() <= 16
+          && exists(/databases/$(database)/documents/guilds/$(code));
+      }
+
+      // Rückzahlung an ein entferntes Mitglied: der Anführer legt sie an, das Mitglied holt sie ab.
+      match /payouts/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || guildLeader(code) == request.auth.uid);
+        allow delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && guildLeader(code) == request.auth.uid;
+      }
     }
   }
 }

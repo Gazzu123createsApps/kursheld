@@ -127,7 +127,7 @@ Unter **Gemeinsam → Wettkampf starten** gibt es drei Arten:
 - **Rendite-Rennen:** Alle spielen mit ihrem normalen Konto. Es gewinnt, wer ab dem Beitritt prozentual am meisten zulegt. Geld aus Vokabeln und aus der Gilde zählt dabei nicht mit.
 - **Freundes-Liga:** Eine eigene Rangliste ohne Enddatum, nur mit den eingeladenen Leuten.
 
-**Einladen:** Nach dem Starten erscheint ein Link (z. B. `…/kursheld/?w=K7MX2P`) und ein 6-stelliger Code. Der Knopf **Link teilen** öffnet WhatsApp & Co. Wer den Link öffnet, kann sofort mitmachen. Den Code kann man auch unter **Gemeinsam → Mit Code beitreten** eintippen. Man kann bei höchstens 10 laufenden Wettkämpfen gleichzeitig mitmachen.
+**Einladen:** Nach dem Starten erscheint ein Link (z. B. `…/kursheld/?w=K7MX2P`) und ein 6-stelliger Code. Der Knopf **Link teilen** öffnet WhatsApp & Co. Wer den Link öffnet, kann sofort mitmachen. Den Code kann man auch unter **Gemeinsam → Mit Code beitreten** eintippen. Man kann bei höchstens 10 laufenden Wettkämpfen gleichzeitig mitmachen. Wer einen Wettkampf verlässt und wieder beitritt, macht mit seinem alten Stand weiter (ein Duell lässt sich also nicht neu starten).
 
 ## Gilden (nur mit Online-Konto)
 
@@ -136,9 +136,14 @@ Unter **Gemeinsam → Gilde gründen** wird man Anführer einer Gilde (höchsten
 - **Einzahlen:** Jedes Mitglied kann Bargeld in die Gildenkasse einzahlen. Das Geld gehört dann der Gilde und zählt nicht mehr zum eigenen Vermögen in der Rangliste.
 - **Anlegen:** Nur der Anführer handelt mit der Gildenkasse (**Gildengeld anlegen** oder auf einer Anlagen-Seite bei **Handeln für** die Gildenkasse wählen).
 - **Dividenden** der Gildenanlagen werden gleichmäßig an alle Mitglieder verteilt.
-- **Verkauft der Anführer etwas,** bekommen die Mitglieder zuerst ihr eingezahltes Geld zurück – anteilig nach dem, was jeder noch offen hat. Erst wenn alle ihr Geld wiederhaben, bleibt der Rest in der Kasse.
+- **Verkauft der Anführer etwas,** bleibt das Geld in der Gildenkasse und er kann es sofort neu anlegen. Mitglieder bekommen ihr eingezahltes Geld erst, wenn der Anführer auf der Gilden-Seite **Geld an Mitglieder auszahlen** benutzt: Der Betrag wird anteilig nach dem verteilt, was jeder noch offen hat.
 - Ausgezahltes Geld landet automatisch beim Bargeld des Mitglieds, sobald es die App öffnet.
 - **Verlassen:** Wer geht, verzichtet auf sein noch offenes Geld. Geht der Anführer, wird das Mitglied Anführer, das am längsten dabei ist. Der Anführer kann die Rolle auch vorher übergeben. Geht das letzte Mitglied, wird die Gilde aufgelöst.
+- **Gildenmodus:** Unter *Gemeinsam* öffnest du mit **Gildenmodus** die Gilde. Dann sieht die App orange-grau aus, unten stehen *Gildendepot*, *Markt* und *Gilde*, und oben bringt dich **← Zurück zum eigenen Depot** zurück. Im Gildenmodus siehst du nur das Depot der Gilde (im Markt zeigt „Im Depot“ nur Gildenanlagen); Wecker und Limit-Orders gibt es dort nicht. Dein eigenes Depot ist komplett getrennt. Kaufen und Verkaufen darf nur der Anführer, die anderen sehen zu und können einzahlen.
+- **Nur Bewerbung (Anführer):** Auf der Gilden-Seite unter *Wer darf beitreten?* kannst du „Nur Bewerbung“ einstellen. Dann kann niemand mehr einfach beitreten, sondern bewirbt sich über den Link/Code und du nimmst die Bewerbung an oder lehnst sie ab.
+- **Mitglieder entfernen (Anführer):** Mit dem ✕ neben einem Mitglied wirfst du es raus. Es bekommt sein offenes Geld zurück, soweit Bargeld in der Kasse ist. Wer entfernt wurde, kann nicht frei wieder beitreten, sondern muss sich bewerben.
 - Die **Gilden-Rangliste** unter *Gemeinsam* zeigt die 20 reichsten Gilden.
 
 **Wichtig nach dem Update:** Die neuen Regeln aus `firestore.rules` müssen in Firebase veröffentlicht werden (Firestore Database → Regeln → alles ersetzen → Veröffentlichen). Sonst erscheint beim Gründen oder Beitreten „Keine Berechtigung“.
+
+**Wichtig für dieses Update:** Die `firestore.rules` haben sich geändert. Neu in Firebase unter Firestore Database → Regeln einfügen und *Veröffentlichen*.
