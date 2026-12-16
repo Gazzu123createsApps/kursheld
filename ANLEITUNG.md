@@ -153,3 +153,10 @@ Unter **Gemeinsam → Gilde gründen** wird man Anführer einer Gilde (höchsten
 **Wichtig für dieses Update:** `firestore.rules` hat sich wieder geändert (Feld `orders` ist nur für den Anführer). Neu in Firebase unter Firestore Database → Regeln einfügen und *Veröffentlichen*.
 
 **Wichtig für dieses Update:** `firestore.rules` hat sich wieder geändert (Chat-Regeln). Neu in Firebase unter Firestore Database → Regeln einfügen und *Veröffentlichen*.
+
+## Sprache (Deutsch · English · Français)
+Unter **Profil → Sprache** (und auf dem Anmeldebildschirm) kannst du zwischen Deutsch, Englisch und Französisch umschalten. Die App lädt dann neu. Die Sprache wird auf deinem Gerät gespeichert. Zahlen und Datum passen sich an (z. B. 1.234,50 € / €1,234.50).
+Neue Texte in der App brauchen künftig `TL('…')` und einen Eintrag im Wörterbuch (`entwicklung/uebersetzung/`).
+
+## Rauswurf zahlt immer voll zurück
+Wenn der Gildenanführer ein Mitglied entfernt, bekommt es seine offene Einzahlung immer komplett zurück. Hat die Kasse dafür gerade zu wenig Bargeld (weil alles in Aktien steckt), geht der Rauswurf nicht. Der Anführer muss dann zuerst Aktien der Gilde verkaufen. Der Knopf „Entfernen“ ist so lange gesperrt.
