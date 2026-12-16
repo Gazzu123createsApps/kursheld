@@ -6,16 +6,29 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
 
+    // Admin: das Konto "Adminzugang" (E-Mail adminzugang@spieler.kursheld.invalid). Es muss VOR dem Veröffentlichen
+    // dieser Regeln einmal in der App registriert werden, sonst könnte sich jemand anderes den Namen sichern.
+    function isAdmin() { return signedIn() && request.auth.token.email == 'adminzugang@spieler.kursheld.invalid'; }
+    // Vom Admin gelöschte Spieler dürfen nichts mehr schreiben.
+    function notDeleted() { return !exists(/databases/$(database)/documents/deleted/$(request.auth.uid)); }
+
+    // Markierung "Konto gelöscht": nur der Admin schreibt, der Spieler selbst darf nachsehen.
+    match /deleted/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
     // Privater Spielstand: nur der Spieler selbst darf lesen und schreiben.
     match /users/{uid} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if signedIn() && ((request.auth.uid == uid && notDeleted()) || isAdmin());
     }
 
     // Rangliste: alle angemeldeten Spieler dürfen lesen, jeder schreibt nur seinen eigenen Eintrag.
     match /leaderboard/{uid} {
       allow read: if signedIn();
-      allow delete: if signedIn() && request.auth.uid == uid;
-      allow create, update: if signedIn() && request.auth.uid == uid
+      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && ((request.auth.uid == uid && notDeleted()) || isAdmin())
         && request.resource.data.keys().hasOnly(['name', 'cash', 'hold', 'savBal', 'savDay', 'worth', 'updatedAt'])
         && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 16
         && request.resource.data.cash is number && request.resource.data.cash >= 0
@@ -40,8 +53,8 @@ service cloud.firestore {
       // Jeder Spieler schreibt nur seinen eigenen Eintrag – und nur, solange der Wettkampf läuft.
       match /players/{uid} {
         allow read: if signedIn();
-        allow delete: if signedIn() && request.auth.uid == uid;
-        allow create, update: if signedIn() && request.auth.uid == uid && contestOpen(code)
+        allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow create, update: if signedIn() && request.auth.uid == uid && notDeleted() && contestOpen(code)
           && request.resource.data.name is string && request.resource.data.name.size() <= 16;
       }
 
@@ -90,6 +103,9 @@ service cloud.firestore {
             && request.resource.data.members.keys().hasAll(resource.data.members.keys())
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hold', 'name', 'open', 'kicked', 'orders']))
         );
+      // Der Admin darf Gilden korrigieren (Kasse, Mitglieder) und Mitglieder gelöschter Spieler entfernen.
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
       // Das letzte Mitglied löst die Gilde beim Verlassen auf.
       allow delete: if signedIn() && request.auth.uid in resource.data.members && resource.data.members.size() == 1;
 
@@ -107,7 +123,7 @@ service cloud.firestore {
 
       // Bewerbungen: der Bewerber legt seine eigene an, der Anführer entscheidet.
       match /apps/{uid} {
-        allow read, delete: if signedIn() && (request.auth.uid == uid || guildLeader(code) == request.auth.uid);
+        allow read, delete: if signedIn() && (request.auth.uid == uid || guildLeader(code) == request.auth.uid || isAdmin());
         allow create: if signedIn() && request.auth.uid == uid
           && request.resource.data.name is string && request.resource.data.name.size() <= 16
           && exists(/databases/$(database)/documents/guilds/$(code));

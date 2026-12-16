@@ -160,3 +160,20 @@ Neue Texte in der App brauchen künftig `TL('…')` und einen Eintrag im Wörter
 
 ## Rauswurf zahlt immer voll zurück
 Wenn der Gildenanführer ein Mitglied entfernt, bekommt es seine offene Einzahlung immer komplett zurück. Hat die Kasse dafür gerade zu wenig Bargeld (weil alles in Aktien steckt), geht der Rauswurf nicht. Der Anführer muss dann zuerst Aktien der Gilde verkaufen. Der Knopf „Entfernen“ ist so lange gesperrt.
+
+## Admin-Zugang
+Es gibt ein besonderes Konto **Adminzugang** (Passwort **Adminzugriff**). Es taucht nicht in der Rangliste auf und hat statt des Spiels eine Verwaltungsseite:
+- **Spieler**: alle ansehen, nach Namen suchen, Bargeld korrigieren (+ oder −, mit Pflicht-Grund), Spieler löschen.
+- **Herkunft des Geldes**: Tabelle (Startkapital, Vokabeln, Dividenden, Verkäufe, Gilde, Käufe, Gebühren, Zinsen, Admin-Korrekturen) und der komplette Verlauf aller Buchungen.
+- **Gilden**: Mitglieder mit Einzahlungen, Depot, Kassenbuch, Kassenbestand korrigieren.
+- Eine Korrektur steht im Verlauf (Spieler) bzw. im Kassenbuch (Gilde) und zählt beim Rendite-Rennen nicht als Gewinn.
+- Ein gelöschter Spieler wird sofort abgemeldet, kann sich nicht mehr anmelden und der Name bleibt vergeben.
+
+**Wichtig – einmalig einrichten, in dieser Reihenfolge:**
+1. Neue `index.html` auf GitHub hochladen.
+2. In der App ein **neues Konto** mit Name `Adminzugang` und Passwort `Adminzugriff` anlegen (Reiter „Neues Konto“). Wer den Namen zuerst anlegt, ist der Admin!
+3. Erst danach die neuen Regeln (`firestore.rules`) in Firebase unter „Firestore Database → Regeln“ einfügen und „Veröffentlichen“.
+Sagt die App beim Anlegen „Name schon vergeben“, hat jemand den Namen schon: dann in der Firebase-Konsole unter „Authentication → Users“ das Konto `adminzugang@spieler.kursheld.invalid` löschen und Schritt 2 wiederholen.
+
+## Rangliste: worauf haben die anderen gesetzt?
+In der Rangliste zeigt ein bunter Balken unter jedem Namen die Aufteilung. Tippe auf einen Spieler: dann steht dort in Prozent und Euro, wie viel in Bargeld, Tagesgeld, Aktien mit Dividende, Aktien ohne Dividende, ETFs und Fonds, Krypto, Anleihen und Rohstoffen steckt.
