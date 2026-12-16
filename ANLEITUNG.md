@@ -177,3 +177,7 @@ Sagt die App beim Anlegen „Name schon vergeben“, hat jemand den Namen schon:
 
 ## Rangliste: worauf haben die anderen gesetzt?
 In der Rangliste zeigt ein bunter Balken unter jedem Namen die Aufteilung. Tippe auf einen Spieler: dann steht dort in Prozent und Euro, wie viel in Bargeld, Tagesgeld, Aktien mit Dividende, Aktien ohne Dividende, ETFs und Fonds, Krypto, Anleihen und Rohstoffen steckt.
+
+## Gilde: Ø Kaufpreis und Orders im Gildendepot
+- Im Gildendepot steht bei jeder Anlage der **Ø Kaufpreis** (Durchschnitt aller Käufe der Gilde). Auf der Seite der Anlage steht er in der Gildenkarte, und im Kurs-Diagramm zeigt eine gelbe gestrichelte Linie ihn an. Das sehen alle Mitglieder.
+- Der **Anführer** hat im Gildendepot die Karte „Limit-Orders der Gilde“: Anlage auswählen, Art der Order, Kurs-Wert und Betrag eingeben, speichern. Dort stehen auch alle bisherigen Orders mit „✕“ zum Löschen. Die Mitglieder sehen die Orders nur.
