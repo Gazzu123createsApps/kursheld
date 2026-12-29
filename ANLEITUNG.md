@@ -181,3 +181,11 @@ In der Rangliste zeigt ein bunter Balken unter jedem Namen die Aufteilung. Tippe
 ## Gilde: Ø Kaufpreis und Orders im Gildendepot
 - Im Gildendepot steht bei jeder Anlage der **Ø Kaufpreis** (Durchschnitt aller Käufe der Gilde). Auf der Seite der Anlage steht er in der Gildenkarte, und im Kurs-Diagramm zeigt eine gelbe gestrichelte Linie ihn an. Das sehen alle Mitglieder.
 - Der **Anführer** hat im Gildendepot die Karte „Limit-Orders der Gilde“: Anlage auswählen, Art der Order, Kurs-Wert und Betrag eingeben, speichern. Dort stehen auch alle bisherigen Orders mit „✕“ zum Löschen. Die Mitglieder sehen die Orders nur.
+
+## Marktphasen (ohne Ankündigung in der App)
+Ab **30.12.2026, 13 Uhr** (deutsche Zeit) wechselt die Börse zwischen Aufschwung, Abschwung und Seitwärts-Phasen (je ca. 2–10 echte Tage, zufällige Reihenfolge, die erste Phase ist ein Aufschwung). In der App steht dazu nichts. Die Kurse davor bleiben unverändert.
+- Die Phasen heben den bisherigen Abwärtsdrift auf (vor allem die Crash-Ereignisse zogen alle Kurse dauerhaft nach unten) und neigen die Kurse je nach Phase nach oben oder unten. Wilde Werte (Krypto) bewegen sich stärker als ETFs und Anleihen.
+- **Wichtig:** Lade das Update **vor 30.12. 13 Uhr** hoch. Danach werden die Kurse der Zwischenzeit neu berechnet (kleiner Sprung).
+
+## Kalender
+Neuer Reiter **Kalender** in der unteren Leiste: Tag im Monatsblatt antippen und alle Kurse dieses Tages sehen (Schlusskurs, Tageshoch ▲ und Tagestief ▼, Veränderung in %). Sortierbar nach Besten, Schlechtesten oder A–Z. Darunter stehen die Nachrichten des Tages. Auswählbar sind alle Tage seit dem Spielstart (23.11.2026). Antippen einer Anlage öffnet ihre Seite.
